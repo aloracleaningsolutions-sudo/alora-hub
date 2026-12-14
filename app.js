@@ -62,7 +62,7 @@ async function loadAll() {
 }
 const cust = id => D.customers.find(c => c.id === id) || {};
 const homeName = c => c.home_name || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Home';
-const town = c => { const a = String(c.address || ''); const p = a.split(',').map(s => s.trim()).filter(Boolean); return p.length > 1 ? p[p.length - 2].replace(/\d+/g, '').trim() || p[1] : (a || 'No address yet'); };
+const town = c => { const p = String(c.address || '').split(',').map(s => s.trim()).filter(s => s && !/^(usa|us|united states)$/i.test(s)); if (!p.length) return 'No address yet'; while (p.length > 1 && /^([A-Za-z]{2}|georgia)(\s+\d{5}(-\d{4})?)?$/i.test(p[p.length - 1])) p.pop(); return p.length > 1 ? p[p.length - 1] : p[0]; };
 const teamNames = ids => (ids || []).map(id => (D.team.find(t => t.id === id) || {}).name).filter(Boolean).join(' + ') || 'No crew yet';
 const areaNames = ids => (ids || []).map(id => (D.areas.find(a => a.id === id) || {}).name).filter(Boolean);
 const focusOf = v => { const a = areaNames(v.priorities); return a.length ? 'Deep clean + ' + a.join(', ') : (v.client_request ? 'Deep clean · ' + v.client_request : 'Full deep clean'); };
@@ -201,18 +201,31 @@ function needsYou() {
 }
 
 // ----- Schedule -----
+// ----- Google Calendar events for the shown week (read back into the hub) -----
+let GC = {};
+function loadGC(ws) {
+  if (GC[ws]) return; GC[ws] = { loading: true };
+  const from = pdate(ws), to = addDays(from, 7);
+  db.functions.invoke('gcal-sync', { body: { list: true, from: from.toISOString(), to: to.toISOString() } }).then(async ({ data, error }) => {
+    let b = data; if (error) { try { b = await error.context.json(); } catch { b = { error: error.message }; } }
+    GC[ws] = b && b.ok ? { events: b.events } : { err: (b && (b.skipped ? 'Google Calendar not connected yet' : b.error)) || 'Could not read Google Calendar' };
+    if (cur === 'schedule' && weekStart === ws) show();
+  }).catch(e => { GC[ws] = { err: e.message }; if (cur === 'schedule') show(); });
+}
+const gcDate = e => e.allDay ? String(e.start).slice(0, 10) : iso(new Date(e.start));
+const gcTime = e => e.allDay ? 'All day' : new Date(e.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 let weekStart = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
 V.schedule = () => {
   const ws = pdate(weekStart), days = [...Array(7)].map((_, i) => iso(addDays(ws, i)));
   const inWeek = D.visits.filter(v => v.scheduled_date >= days[0] && v.scheduled_date <= days[6] && !DEAD.includes(v.status));
   const m = monthKey(TODAY()); const monthCount = D.visits.filter(v => monthKey(v.scheduled_date) === m && !DEAD.includes(v.status)).length;
   const doneMonth = D.visits.filter(v => monthKey(v.scheduled_date) === m && v.status === 'finished').length;
-  const run = [...reorder];
+  const run = [...reorder]; loadGC(weekStart); const gc = GC[weekStart] || {};
   return `${top('Schedule', 'Live from Zenbooker · ' + (D.zbLast ? 'last update ' + new Date(D.zbLast).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'waiting for the first update'), `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn soft" style="text-decoration:none;display:inline-flex;align-items:center" href="https://calendar.google.com/calendar/u/?authuser=aloracleaningsolutions@gmail.com" target="_blank" rel="noopener">Open Google Calendar</a><button class="btn soft" data-gcal="1">Resync calendar</button><button class="btn" data-newvisit="${TODAY()}">+ Add visit</button></div>`)}
   <div class="grid g4" style="margin-bottom:16px">${kpi('Visits this week', '' + inWeek.length, 'Capacity 12 (2 a day)')}${kpi('Booked this month', '' + monthCount, 'Hire a lead at 15')}${kpi('Finished this month', '' + doneMonth)}${kpi('Supply run', run.length ? run.length + ' item' + (run.length > 1 ? 's' : '') : 'None', run.length ? fmtDay(supplyDay) : 'Tap Reorder in Supplies')}</div>
   <div class="card scroll"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Week of ${pdate(days[0]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</h2><div style="display:flex;gap:6px"><button class="btn soft" style="${sbtn}" data-wk="-7" aria-label="Previous week">‹</button><button class="btn soft" style="${sbtn}" data-wk="0">This week</button><button class="btn soft" style="${sbtn}" data-wk="7" aria-label="Next week">›</button></div></div>
-  <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => v.planned ? `<button class="e plan" data-planned="${esc(v.summary || '')}">${esc(vName(v))}<small>${esc(v.window_label || '')} · planned</small></button>` : `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${v.zenbooker_job_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
-  <div class="sub" style="margin-top:12px">${P('Visit')} ${P('Finished', 'g')} ${P('Supply run', 'a')} Every visit is also in your Google Calendar, where recurring memberships show every month ahead. Tap a visit to change its date, crew or status. Customers see changes in their app.</div></div>`;
+  <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => v.planned ? `<button class="e plan" data-planned="${esc(v.summary || '')}">${esc(vName(v))}<small>${esc(v.window_label || '')} · planned</small></button>` : `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${v.zenbooker_job_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${(gc.events || []).filter(e => e.alora !== 'visit' && gcDate(e) === d).map(e => `<a class="e ${e.alora === 'series' ? 'plan' : 'gev'}" href="${esc(e.link)}" target="_blank" rel="noopener" title="Open in Google Calendar">${esc(e.summary)}<small>${gcTime(e)}${e.alora === 'series' ? ' · recurring' : ' · Google'}</small></a>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
+  <div class="sub" style="margin-top:12px">${P('Visit')} ${P('Finished', 'g')} ${P('Recurring', 'a')} <span class="pill" style="background:var(--bg);color:var(--mute)">Google Calendar</span> ${gc.loading ? 'Loading Google Calendar…' : gc.err ? esc(gc.err) + '.' : 'Showing your Google Calendar too.'} Tap a visit to change its date, crew or status. Customers see changes in their app.</div></div>`;
 };
 
 // ----- Homes -----
@@ -226,7 +239,7 @@ V.homes = () => {
 };
 function homeTiles(t) {
   const list = D.customers.filter(c => (homeFilter === 'all' || c.status === homeFilter) && (!t || (homeName(c) + ' ' + (c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.address || '') + ' ' + (c.plan_name || '')).toLowerCase().includes(t)));
-  return list.map(c => { const nv = upcoming().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b>${c.zenbooker_customer_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
+  return list.map(c => { const nv = upcoming().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b><i class="sdot ${c.status === 'paused' ? 'p' : c.status === 'cancelled' ? 'x' : 'a'}" title="${esc(c.status)}${c.zenbooker_customer_id ? ' · from Zenbooker' : ''}"></i>${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
 }
 const CF = [['first_name', 'First name'], ['last_name', 'Last name'], ['home_name', 'Home name'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email'], ['address', 'Address'],
   ['status', 'Membership status', 'select', MSTAT], ['plan_name', 'Plan name'], ['cadence_days', 'Every how many days', 'number'], ['price', 'Price per visit ($)', 'number'], ['default_window', 'Arrival window'],
@@ -404,7 +417,7 @@ function quote() {
 let cur = 'today';
 const show = () => { let k = location.hash.slice(1); if (!V[k]) k = 'today'; cur = k; view.innerHTML = V[k](); if (k === 'bookings') quote(); for (const b of nav.querySelectorAll('button[data-t]')) b.dataset.t === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); };
 const rerender = () => { show(); if (HX && drawerEl.innerHTML && $('#drawer [data-htab2]')) { HX.c = cust(HX.c.id); renderHome(); } };
-async function reload(msg) { try { await loadAll(); } catch (e) { toast(e.message, true); } rerender(); if (msg) toast(msg); }
+async function reload(msg) { GC = {}; try { await loadAll(); } catch (e) { toast(e.message, true); } rerender(); if (msg) toast(msg); }
 nav.addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) { location.hash = b.dataset.t; window.scrollTo(0, 0); } });
 $('#signout').onclick = async () => { await db.auth.signOut(); location.reload(); };
 $('#refresh').onclick = () => reload('Data refreshed');
@@ -420,7 +433,7 @@ document.addEventListener('click', async e => {
   if (d.t2) { closeDrawer(); location.hash = d.t2; return; }
   if (d.carready) { SV('car-ready', new Date().toISOString()); show(); toast('Car marked ready ✓'); return; }
   if (d.gcal) { t.disabled = true; t.textContent = 'Syncing…'; try { const { data, error } = await db.functions.invoke('gcal-sync', { body: { all: true } }); let b = data; if (error) { try { b = await error.context.json(); } catch { b = { error: error.message }; } }
-      if (b && b.skipped) toast('Google Calendar is not connected yet. Finish the Google setup first.', true); else if (b && b.ok) toast(`Google Calendar updated · ${b.visits} visits, ${b.series} recurring`); else toast('Calendar sync: ' + ((b && (b.error || (b.errors || [])[0])) || 'failed'), true);
+      if (b && b.skipped) toast('Google Calendar is not connected yet. Finish the Google setup first.', true); else if (b && b.ok) { GC = {}; show(); toast(`Google Calendar updated · ${b.visits} visits, ${b.series} recurring`); } else toast('Calendar sync: ' + ((b && (b.error || (b.errors || [])[0])) || 'failed'), true);
     } finally { if (t.isConnected) { t.disabled = false; t.textContent = 'Resync calendar'; } } return; }
   if (t.dataset.planned !== undefined) { toast('Planned from the Zenbooker recurring booking' + (d.planned ? ' (' + d.planned + ')' : '') + '. It becomes a real visit when Zenbooker creates the job.'); return; }
   if (d.home && !d.copy) { e.preventDefault(); openHome(d.home, d.htab || 'details'); return; }
