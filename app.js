@@ -14,6 +14,7 @@ const monthKey = s => String(s).slice(0, 7);
 const DONE = ['finished'], DEAD = ['skipped', 'cancelled'], OPEN = ['scheduled', 'on_the_way', 'arrived'];
 const REQ = { reschedule: 'Change date', skip: 'Skip next visit', pause: 'Pause', resume: 'Resume', cancel: 'Cancel membership', detail_change: 'Change request' };
 const VSTAT = [['scheduled', 'Scheduled'], ['on_the_way', 'On the way'], ['arrived', 'Arrived'], ['finished', 'Finished'], ['skipped', 'Skipped'], ['cancelled', 'Cancelled']];
+const ZB_BADGE = '<span class="pill" style="background:#e8f1fe;color:#2f7bec">Zenbooker</span>';
 const MSTAT = [['active', 'Active'], ['paused', 'Paused'], ['cancelled', 'Cancelled']];
 
 // ---------- hub-only saved state ----------
@@ -97,17 +98,17 @@ const empty = t => `<div class="m" style="color:var(--mute);padding:10px 0">${t}
 async function act(fn, ok) { try { await fn(); if (ok) toast(ok); return true; } catch (e) { console.error(e); toast(e.message || 'Something went wrong', true); return false; } }
 
 // ---------- generic form fields ----------
-function fieldsHTML(F, o) {
-  return `<div class="ff">${F.map(f => { const [k, l, t = 'text', opts] = f; const v = o[k] ?? ''; const id = 'f_' + k;
+function fieldsHTML(F, o, lock = []) {
+  return `<div class="ff">${F.map(f => { const [k, l, t = 'text', opts] = f; const v = o[k] ?? ''; const id = 'f_' + k; const dis = lock.includes(k) ? ' disabled' : '';
     const full = t === 'area' ? ' full' : '';
-    const ctl = t === 'area' ? `<textarea id="${id}" data-f="${k}" rows="3" style="${inp}">${esc(v)}</textarea>`
-      : t === 'select' ? `<select id="${id}" data-f="${k}" style="${inp}">${opts.map(([a, b]) => `<option value="${esc(a)}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`
-      : t === 'check' ? `<input id="${id}" type="checkbox" data-f="${k}" ${v ? 'checked' : ''} style="width:22px;height:22px">`
-      : `<input id="${id}" data-f="${k}" type="${t}" value="${esc(v)}" style="${inp}" ${t === 'number' ? 'step="any"' : ''}>`;
+    const ctl = t === 'area' ? `<textarea id="${id}" data-f="${k}" rows="3" style="${inp}"${dis}>${esc(v)}</textarea>`
+      : t === 'select' ? `<select id="${id}" data-f="${k}" style="${inp}"${dis}>${opts.map(([a, b]) => `<option value="${esc(a)}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`
+      : t === 'check' ? `<input id="${id}" type="checkbox" data-f="${k}" ${v ? 'checked' : ''} style="width:22px;height:22px"${dis}>`
+      : `<input id="${id}" data-f="${k}" type="${t}" value="${esc(v)}" style="${inp}" ${t === 'number' ? 'step="any"' : ''}${dis}>`;
     return `<label class="fl${full}"><span>${esc(l)}</span>${ctl}</label>`; }).join('')}</div>`;
 }
 function readFields(box, F) {
-  const o = {}; for (const [k, , t = 'text'] of F) { const el = box.querySelector(`[data-f="${k}"]`); if (!el) continue;
+  const o = {}; for (const [k, , t = 'text'] of F) { const el = box.querySelector(`[data-f="${k}"]`); if (!el || el.disabled) continue;
     if (t === 'check') o[k] = el.checked; else if (t === 'number') o[k] = el.value === '' ? null : Number(el.value); else o[k] = el.value.trim() === '' ? null : el.value.trim(); }
   return o;
 }
@@ -163,10 +164,10 @@ V.schedule = () => {
   const m = monthKey(TODAY()); const monthCount = D.visits.filter(v => monthKey(v.scheduled_date) === m && !DEAD.includes(v.status)).length;
   const doneMonth = D.visits.filter(v => monthKey(v.scheduled_date) === m && v.status === 'finished').length;
   const run = [...reorder];
-  return `${top('Schedule', 'Every visit and supply run, week by week', `<button class="btn" data-newvisit="${TODAY()}">+ Add visit</button>`)}
+  return `${top('Schedule', 'Synced with Zenbooker · ' + (LS('zb-last', null) ? 'last sync ' + new Date(LS('zb-last')).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'live updates on'), `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft" data-zbsync="1">Sync Zenbooker</button><button class="btn" data-newvisit="${TODAY()}">+ Add visit</button></div>`)}
   <div class="grid g4" style="margin-bottom:16px">${kpi('Visits this week', '' + inWeek.length, 'Capacity 12 (2 a day)')}${kpi('Booked this month', '' + monthCount, 'Hire a lead at 15')}${kpi('Finished this month', '' + doneMonth)}${kpi('Supply run', run.length ? run.length + ' item' + (run.length > 1 ? 's' : '') : 'None', run.length ? fmtDay(supplyDay) : 'Tap Reorder in Supplies')}</div>
   <div class="card scroll"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Week of ${pdate(days[0]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</h2><div style="display:flex;gap:6px"><button class="btn soft" style="${sbtn}" data-wk="-7" aria-label="Previous week">‹</button><button class="btn soft" style="${sbtn}" data-wk="0">This week</button><button class="btn soft" style="${sbtn}" data-wk="7" aria-label="Next week">›</button></div></div>
-  <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
+  <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${v.zenbooker_job_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
   <div class="sub" style="margin-top:12px">${P('Visit')} ${P('Finished', 'g')} ${P('Supply run', 'a')} Tap a visit to change its date, crew or status. Customers see changes in their app.</div></div>`;
 };
 
@@ -174,14 +175,14 @@ V.schedule = () => {
 let homeFilter = 'all';
 V.homes = () => {
   const f = [['all', 'All'], ['active', 'Active'], ['paused', 'Paused'], ['cancelled', 'Cancelled']];
-  return `${top('Homes', D.customers.length + ' homes · tap one to open it', '<button class="btn" data-newhome="1">+ New client</button>')}
+  return `${top('Homes', D.customers.length + ' homes · new Zenbooker customers appear here automatically', '<button class="btn soft" data-newhome="1">+ New client (not in Zenbooker)</button>')}
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center"><input id="q" type="search" placeholder="Search name, area or plan" style="${inp};max-width:340px;padding:11px 14px;background:var(--card)">
   <div class="seg">${f.map(([k, l]) => `<button data-hf="${k}" class="${k === homeFilter ? 'on' : ''}">${l} <span>${k === 'all' ? D.customers.length : D.customers.filter(c => c.status === k).length}</span></button>`).join('')}</div></div>
   <div class="tiles" id="homeGrid">${homeTiles('')}</div>`;
 };
 function homeTiles(t) {
   const list = D.customers.filter(c => (homeFilter === 'all' || c.status === homeFilter) && (!t || (homeName(c) + ' ' + (c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.address || '') + ' ' + (c.plan_name || '')).toLowerCase().includes(t)));
-  return list.map(c => { const nv = upcoming().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b>${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
+  return list.map(c => { const nv = upcoming().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b>${c.zenbooker_customer_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
 }
 const CF = [['first_name', 'First name'], ['last_name', 'Last name'], ['home_name', 'Home name'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email'], ['address', 'Address'],
   ['status', 'Membership status', 'select', MSTAT], ['plan_name', 'Plan name'], ['cadence_days', 'Every how many days', 'number'], ['price', 'Price per visit ($)', 'number'], ['default_window', 'Arrival window'],
@@ -199,7 +200,7 @@ async function openHome(id, tab = 'details') {
 function renderHome() {
   const { c, tab } = HX; const T = [['details', 'Details'], ['visits', 'Visits'], ['areas', 'Focus areas'], ['info', 'Home info'], ['messages', 'Messages'], ['link', 'Link & crew']];
   let body = '';
-  if (tab === 'details') body = `<form id="homeform">${fieldsHTML(CF, c)}<div class="dfoot"><button class="btn">Save changes</button></div></form>`;
+  if (tab === 'details') body = `${c.zenbooker_customer_id ? `<div class="zbnote">${ZB_BADGE} Email, phone and address come from Zenbooker. Change them there. Everything else here is yours to edit.</div>` : ''}<form id="homeform">${fieldsHTML(CF, c, c.zenbooker_customer_id ? ['email', 'phone', 'address'] : [])}<div class="dfoot"><button class="btn">Save changes</button></div></form>`;
   if (tab === 'visits') { const vs = D.visits.filter(v => v.customer_id === c.id).sort((a, b) => b.scheduled_date.localeCompare(a.scheduled_date)); body = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn soft" style="${sbtn}" data-newvisit="${TODAY()}" data-cid="${c.id}">+ Add visit</button></div>${vs.length ? vs.map(v => row(fmtDay(v.scheduled_date) + ' · ' + esc(v.window_label || ''), esc(teamNames(v.team_ids)) + (v.rating ? ' · ' + v.rating + '★' : '') + (v.amount ? ' · ' + money(v.amount) : ''), `<button class="btn soft" style="${sbtn}" data-visit="${v.id}">${esc((VSTAT.find(s => s[0] === v.status) || [, v.status])[1])}</button>`)).join('') : empty('No visits yet.')}`; }
   if (tab === 'areas') { const as = D.areas.filter(a => a.customer_id === c.id); body = `<p class="m" style="color:var(--mute);margin-top:0">These rotate through visits. The customer sees them in their app and can pick priorities.</p>${as.map(a => `<div class="erow"><input style="${inp};max-width:60px;text-align:center" data-ar="${a.id}:icon" value="${esc(a.icon || '')}" aria-label="Icon"><input style="${inp}" data-ar="${a.id}:name" value="${esc(a.name)}" aria-label="Area"><input type="number" style="${inp};max-width:90px" data-ar="${a.id}:interval_days" value="${esc(a.interval_days || '')}" aria-label="Every days"><label style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mute)"><input type="checkbox" data-ar="${a.id}:active" ${a.active !== false ? 'checked' : ''}>On</label><button class="x" data-delarea="${a.id}" aria-label="Delete">×</button></div><div class="m" style="color:var(--mute);font-size:12.5px;padding:0 12px 4px">Last done: ${a.last_done ? fmtDay(a.last_done) : 'never'} · every ${a.interval_days || '—'} days</div>`).join('') || empty('No focus areas yet.')}<button class="slot" style="width:100%;margin-top:8px" data-addarea="${c.id}">+ Add focus area</button>`; }
   if (tab === 'info') body = `<h3 class="h3">Key spots</h3>${HX.spots.map(k => `<div class="erow"><input style="${inp};max-width:60px;text-align:center" data-ks="${k.id}:icon" value="${esc(k.icon || '')}"><input style="${inp}" data-ks="${k.id}:name" value="${esc(k.name)}" placeholder="Name"><input style="${inp}" data-ks="${k.id}:location" value="${esc(k.location || '')}" placeholder="Where"><button class="x" data-delks="${k.id}" aria-label="Delete">×</button></div>`).join('')}<button class="slot" style="width:100%" data-addks="${c.id}">+ Add key spot</button>
@@ -216,13 +217,14 @@ function renderHome() {
 // ----- Visit drawer -----
 const VF = () => [['customer_id', 'Home', 'select', D.customers.map(c => [c.id, homeName(c)])], ['scheduled_date', 'Date', 'date'], ['window_label', 'Arrival window'], ['status', 'Status', 'select', VSTAT], ['amount', 'Amount charged ($)', 'number'], ['tip', 'Tip ($)', 'number'], ['client_request', 'Customer request', 'area'], ['team_note', 'Note to the customer after the visit', 'area']];
 function visitForm(v, isNew) {
+  const zb = !!v.zenbooker_job_id;
   const areas = D.areas.filter(a => a.customer_id === v.customer_id && a.active !== false);
   const photos = D.photos.filter(p => p.visit_id === v.id);
-  return `<form id="visitform" data-id="${v.id || ''}">${fieldsHTML(VF(), v)}
+  return `${zb ? `<div class="zbnote">${ZB_BADGE} Booked in Zenbooker. Change the date, time or cancel it in <a href="https://zenbooker.com/app?view=jobs" target="_blank" rel="noopener">Zenbooker</a>, and it updates here and in the customer's app. Crew, focus, notes and photos are edited here.</div>` : ''}<form id="visitform" data-id="${v.id || ''}">${fieldsHTML(VF(), v, zb ? ['customer_id', 'scheduled_date', 'window_label', 'status', 'amount', 'tip'] : [])}
   <h3 class="h3">Crew</h3><div class="chips2">${D.team.filter(t => t.active).map(t => `<label><input type="checkbox" data-vcrew="${t.id}" ${(v.team_ids || []).includes(t.id) ? 'checked' : ''}> ${esc(t.name)}</label>`).join('') || empty('Add cleaners in Team first.')}</div>
   ${areas.length ? `<h3 class="h3">Focus this visit</h3><div class="chips2">${areas.map(a => `<label><input type="checkbox" data-vpri="${a.id}" ${(v.priorities || []).includes(a.id) ? 'checked' : ''}> ${esc(a.icon || '')} ${esc(a.name)}</label>`).join('')}</div>` : ''}
   ${!isNew ? `<h3 class="h3">Photos (${photos.length})</h3><div class="pgrid">${photos.map(p => `<img src="${esc(p.url)}" alt="Visit photo">`).join('')}<label class="slot upl">+ Add photos<input type="file" accept="image/*" multiple data-upload="${v.id}" hidden></label></div>` : ''}
-  <div class="dfoot">${!isNew && OPEN.includes(v.status) ? `<button type="button" class="btn soft" data-finish="${v.id}">Finish visit</button>` : ''}${!isNew ? `<button type="button" class="btn soft danger" data-delvisit="${v.id}">Delete</button>` : ''}<button class="btn">${isNew ? 'Add visit' : 'Save'}</button></div></form>`;
+  <div class="dfoot">${!isNew && OPEN.includes(v.status) ? `<button type="button" class="btn soft" data-finish="${v.id}">Finish visit</button>` : ''}${!isNew && !zb ? `<button type="button" class="btn soft danger" data-delvisit="${v.id}">Delete</button>` : ''}<button class="btn">${isNew ? 'Add visit' : 'Save'}</button></div></form>`;
 }
 function openVisit(id) { const v = D.visits.find(x => x.id === id); if (!v) return; drawer(homeName(cust(v.customer_id)) + ' · ' + fmtDay(v.scheduled_date), visitForm(v)); }
 function newVisit(date, cid) { const c = cid ? cust(cid) : (D.customers.find(x => x.status === 'active') || D.customers[0]); if (!c) { toast('Add a home first', true); return; } const crew = D.ct.filter(x => x.customer_id === c.id).map(x => x.member_id); drawer('New visit', visitForm({ customer_id: c.id, scheduled_date: date, window_label: c.default_window || '9:00 to 9:30 AM', status: 'scheduled', team_ids: crew, priorities: [] }, true)); }
@@ -313,7 +315,7 @@ V.apps = () => {
   const s = D.settings; const SF = [['company_name', 'Company name'], ['support_phone', 'Support phone', 'tel'], ['google_review_url', 'Google review link'], ['referral_offer', 'Referral offer', 'area'], ['referral_url', 'Referral link']];
   return `${top('Apps', 'What Alora runs on and what the hub pulls from each')}
   <div class="grid g2"><div class="card"><h2>Connected apps</h2>
-  ${[['Customer app', 'Each customer opens their private link. Changes in the hub show up there.', CLIENT_BASE, '#2f7bec', 'C', 'Live'], ['Alora Ops', 'Daily checklist, shown on Today and synced both ways', 'https://sopps-hbje.vercel.app', '#5c9cf5', 'O', 'Live'], ['alorateam.com', 'Website and booking buttons', 'https://alorateam.com', '#15233a', 'W', 'Live'], ['Zenbooker', 'Bookings and card payments', '', '#6b7f8c', 'Z', 'Not connected'], ['Google Calendar', 'Visits and supply runs', '', '#3a9a6a', 'G', 'Not connected'], ['Google Sheet', 'Money numbers', '', '#3a9a6a', 'S', 'Not connected']].map(a => `<div class="row"><div class="ic sm" style="background:${a[3]}">${a[4]}</div><div class="grow"><div class="t">${a[0]}</div><div class="m">${a[1]}</div></div>${a[2] ? `<a class="pill g" href="${a[2]}" target="_blank" rel="noopener" style="text-decoration:none">Open</a>` : P(a[5], 'a')}</div>`).join('')}</div>
+  ${[['Customer app', 'Each customer opens their private link. Changes in the hub show up there.', CLIENT_BASE, '#2f7bec', 'C', 'Live'], ['Alora Ops', 'Daily checklist, shown on Today and synced both ways', 'https://sopps-hbje.vercel.app', '#5c9cf5', 'O', 'Live'], ['alorateam.com', 'Website and booking buttons', 'https://alorateam.com', '#15233a', 'W', 'Live'], ['Zenbooker', 'Bookings, reschedules and cancels flow in live. Book and reschedule there.', 'https://zenbooker.com/app', '#6b7f8c', 'Z', 'Live'], ['Google Calendar', 'Visits and supply runs', '', '#3a9a6a', 'G', 'Not connected'], ['Google Sheet', 'Money numbers', '', '#3a9a6a', 'S', 'Not connected']].map(a => `<div class="row"><div class="ic sm" style="background:${a[3]}">${a[4]}</div><div class="grow"><div class="t">${a[0]}</div><div class="m">${a[1]}</div></div>${a[2] ? `<a class="pill g" href="${a[2]}" target="_blank" rel="noopener" style="text-decoration:none">Open</a>` : P(a[5], 'a')}</div>`).join('')}</div>
   <div class="card"><h2>Customer app settings</h2><form id="setform">${fieldsHTML(SF, s)}<h3 class="h3">Default visit checklist</h3><textarea id="defck" rows="6" style="${inp}">${esc((s.default_checklist || []).join('\n'))}</textarea><div class="m" style="color:var(--mute);font-size:13px">One item per line. Customers see it on finished visits.</div><div class="dfoot"><button class="btn">Save settings</button></div></form></div></div>`;
 };
 
@@ -371,6 +373,11 @@ async function compress(file) {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-visit],a'); if (!t || !(view.contains(t) || drawerEl.contains(t))) return; const d = t.dataset;
   if (d.t2) { closeDrawer(); location.hash = d.t2; return; }
+  if (d.zbsync) { t.disabled = true; t.textContent = 'Syncing…'; try { const { data, error } = await db.functions.invoke('zenbooker-sync', { method: 'POST' }); let body = data; if (error) { try { body = await error.context.json(); } catch { body = { message: error.message }; } }
+      if (body && body.ok) { SV('zb-last', body.synced_at); toast(`Synced ${body.applied} job${body.applied === 1 ? '' : 's'} from Zenbooker` + (body.failed ? ` · ${body.failed} failed` : '')); await reload(); }
+      else if (body && body.error === 'missing_api_key') toast('Add your Zenbooker API key in Supabase first (Edge Functions → Secrets → ZENBOOKER_API_KEY)', true);
+      else toast('Sync failed: ' + ((body && (body.message || body.error)) || 'unknown'), true);
+    } finally { if (t.isConnected) { t.disabled = false; t.textContent = 'Sync Zenbooker'; } } return; }
   if (d.home && !d.copy) { e.preventDefault(); openHome(d.home, d.htab || 'details'); return; }
   if (d.htab2) { HX.tab = d.htab2; if (d.htab2 === 'messages') return openHome(HX.c.id, 'messages'); renderHome(); return; }
   if (d.visit) { openVisit(d.visit); return; }
