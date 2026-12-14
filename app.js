@@ -44,7 +44,7 @@ let D = { customers: [], visits: [], areas: [], msgs: [], touchups: [], requests
 const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
 async function loadAll() {
   const since = iso(addDays(new Date(), -200));
-  const [customers, visits, areas, msgs, touchups, requests, team, ct, settings, photos] = await Promise.all([
+  const [customers, visits, areas, msgs, touchups, requests, team, ct, settings, photos, zbl] = await Promise.all([
     q(db.from('customers').select('*').order('created_at')),
     q(db.from('visits').select('*').gte('scheduled_date', since).order('scheduled_date')),
     q(db.from('care_areas').select('*').order('sort')),
@@ -54,9 +54,10 @@ async function loadAll() {
     q(db.from('team_members').select('*').order('name')),
     q(db.from('customer_team').select('*')),
     q(db.from('app_settings').select('*').eq('id', 1).maybeSingle()),
-    q(db.from('visit_photos').select('id,visit_id,customer_id,url,path').gte('created_at', since + 'T00:00:00'))
+    q(db.from('visit_photos').select('id,visit_id,customer_id,url,path').gte('created_at', since + 'T00:00:00')),
+    q(db.from('zenbooker_events').select('received_at').order('id', { ascending: false }).limit(1)).catch(() => [])
   ]);
-  D = { customers, visits, areas, msgs, touchups, requests, team, ct, settings: settings || {}, photos };
+  D = { customers, visits, areas, msgs, touchups, requests, team, ct, settings: settings || {}, photos, zbLast: (zbl[0] || {}).received_at };
 }
 const cust = id => D.customers.find(c => c.id === id) || {};
 const homeName = c => c.home_name || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Home';
@@ -164,7 +165,7 @@ V.schedule = () => {
   const m = monthKey(TODAY()); const monthCount = D.visits.filter(v => monthKey(v.scheduled_date) === m && !DEAD.includes(v.status)).length;
   const doneMonth = D.visits.filter(v => monthKey(v.scheduled_date) === m && v.status === 'finished').length;
   const run = [...reorder];
-  return `${top('Schedule', 'Synced with Zenbooker · ' + (LS('zb-last', null) ? 'last sync ' + new Date(LS('zb-last')).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'live updates on'), `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft" data-zbsync="1">Sync Zenbooker</button><button class="btn" data-newvisit="${TODAY()}">+ Add visit</button></div>`)}
+  return `${top('Schedule', 'Live from Zenbooker · ' + (D.zbLast ? 'last update ' + new Date(D.zbLast).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'waiting for the first update'), `<button class="btn" data-newvisit="${TODAY()}">+ Add visit</button>`)}
   <div class="grid g4" style="margin-bottom:16px">${kpi('Visits this week', '' + inWeek.length, 'Capacity 12 (2 a day)')}${kpi('Booked this month', '' + monthCount, 'Hire a lead at 15')}${kpi('Finished this month', '' + doneMonth)}${kpi('Supply run', run.length ? run.length + ' item' + (run.length > 1 ? 's' : '') : 'None', run.length ? fmtDay(supplyDay) : 'Tap Reorder in Supplies')}</div>
   <div class="card scroll"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Week of ${pdate(days[0]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</h2><div style="display:flex;gap:6px"><button class="btn soft" style="${sbtn}" data-wk="-7" aria-label="Previous week">‹</button><button class="btn soft" style="${sbtn}" data-wk="0">This week</button><button class="btn soft" style="${sbtn}" data-wk="7" aria-label="Next week">›</button></div></div>
   <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${v.zenbooker_job_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
@@ -373,11 +374,6 @@ async function compress(file) {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-visit],a'); if (!t || !(view.contains(t) || drawerEl.contains(t))) return; const d = t.dataset;
   if (d.t2) { closeDrawer(); location.hash = d.t2; return; }
-  if (d.zbsync) { t.disabled = true; t.textContent = 'Syncing…'; try { const { data, error } = await db.functions.invoke('zenbooker-sync', { method: 'POST' }); let body = data; if (error) { try { body = await error.context.json(); } catch { body = { message: error.message }; } }
-      if (body && body.ok) { SV('zb-last', body.synced_at); toast(`Synced ${body.applied} job${body.applied === 1 ? '' : 's'} from Zenbooker` + (body.failed ? ` · ${body.failed} failed` : '')); await reload(); }
-      else if (body && body.error === 'missing_api_key') toast('Add your Zenbooker API key in Supabase first (Edge Functions → Secrets → ZENBOOKER_API_KEY)', true);
-      else toast('Sync failed: ' + ((body && (body.message || body.error)) || 'unknown'), true);
-    } finally { if (t.isConnected) { t.disabled = false; t.textContent = 'Sync Zenbooker'; } } return; }
   if (d.home && !d.copy) { e.preventDefault(); openHome(d.home, d.htab || 'details'); return; }
   if (d.htab2) { HX.tab = d.htab2; if (d.htab2 === 'messages') return openHome(HX.c.id, 'messages'); renderHome(); return; }
   if (d.visit) { openVisit(d.visit); return; }
