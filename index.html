@@ -98,7 +98,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <div class="app">
-<nav id="nav"><div class="brand"><img src="logo.png" alt="Alora"><em>Hub</em></div></nav>
+<nav id="nav"><div class="brand"><img src="logo.png" alt="Alora"></div></nav>
 <main id="view"></main>
 </div>
 <div class="toast" id="toast"></div>
@@ -114,12 +114,11 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 <script>
 {
 const HUB_URL='https://vahlgpyvakkystoclssl.supabase.co',HUB_KEY='sb_publishable_AtV0XgTxeToptCmDGSQlVw_BEi_deYA';
-const OPS_URL='https://skftwnglzecrbzoyfotr.supabase.co',OPS_KEY='sb_publishable_r_dYVSKrXKPwopCxoZ3NLg_IBStVicq';
-const hub=supabase.createClient(HUB_URL,HUB_KEY),ops=supabase.createClient(OPS_URL,OPS_KEY,{auth:{persistSession:false,storageKey:'alora-ops-auth'}});
-const $=id=>document.getElementById(id);let opsPayload=null,t1,t2,started=false;
+const hub=supabase.createClient(HUB_URL,HUB_KEY);
+const $=id=>document.getElementById(id);let t1,started=false;
 const sync=(m,bad)=>{const e=$('sync');if(e){e.textContent=m;e.style.color=bad?'#e5484d':''}};
 window.saveHub=()=>{sync('Saving…');clearTimeout(t1);t1=setTimeout(async()=>{const{error}=await hub.from('hub_state').upsert({id:'main',payload:window.HUB,updated_at:new Date().toISOString()});sync(error?'Not saved':'Saved',!!error);if(error)console.error(error)},800)};
-window.saveOps=o=>{sync('Saving…');clearTimeout(t2);t2=setTimeout(async()=>{const payload={...(opsPayload||{}),...o};const{error}=await ops.from('alora_ops').upsert({id:'main',payload,updated_at:new Date().toISOString()},{onConflict:'id'});opsPayload=payload;sync(error?'Checklist not saved':'Saved',!!error);if(error)console.error(error)},800)};
+window.saveOps=o=>{window.HUB['alora-ops']=o;window.saveHub()};
 let factorId=null;
 async function gate(){$('login').hidden=true;$('boot').hidden=false;
 const{data:aal,error:ae}=await hub.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -142,10 +141,10 @@ $('mfa').hidden=true;start()});
 $('mo').onclick=async()=>{await hub.auth.signOut();location.reload()};
 async function start(){$('login').hidden=true;$('mfa').hidden=true;$('boot').hidden=false;
 const{data:lv}=await hub.auth.mfa.getAuthenticatorAssuranceLevel();if(lv?.currentLevel!=='aal2')return gate();
-const[a,b]=await Promise.all([hub.from('hub_state').select('payload').eq('id','main').maybeSingle(),ops.from('alora_ops').select('payload').eq('id','main').maybeSingle()]);
+const a=await hub.from('hub_state').select('payload').eq('id','main').maybeSingle();
 if(a.error){$('boot').hidden=true;$('login').hidden=false;$('lerr').textContent=a.error.code==='42501'?'This account is not an Alora admin.':'Could not load the hub: '+a.error.message;await hub.auth.signOut();return}
-window.HUB=a.data?.payload||{};opsPayload=b.data?.payload||null;
-if(opsPayload&&opsPayload.dailyEngines)window.OPSDATA={dailyEngines:opsPayload.dailyEngines,weeklyTasks:opsPayload.weeklyTasks||[],monthlyTasks:opsPayload.monthlyTasks||[],completions:opsPayload.completions||{}};
+window.HUB=a.data?.payload||{};const op=window.HUB['alora-ops'];
+if(op&&op.dailyEngines)window.OPSDATA={dailyEngines:op.dailyEngines,weeklyTasks:op.weeklyTasks||[],monthlyTasks:op.monthlyTasks||[],completions:op.completions||{}};
 const{data:{user}}=await hub.auth.getUser();
 const{data:adm}=await hub.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();
 if(!adm){$('boot').hidden=true;$('login').hidden=false;$('lerr').textContent='This account is not an Alora admin.';await hub.auth.signOut();return}
