@@ -522,4 +522,6 @@ document.addEventListener('input', e => {
 addEventListener('hashchange', show);
 view.innerHTML = '<div class="sub" style="padding:40px">Loading your homes and visits…</div>';
 loadAll().then(show).catch(e => { toast(e.message || 'Could not load data', true); show(); });
+// pull the latest Zenbooker calendar feed in the background (also runs every 30 min on the server)
+db.functions.invoke('zenbooker-feed', { body: {} }).then(({ data }) => { if (data && data.ok && (data.visits_created || data.visits_updated || data.visits_cancelled)) reload(`Zenbooker: ${data.visits_created} new, ${data.visits_updated} moved, ${data.visits_cancelled} canceled`); }).catch(() => {});
 }
