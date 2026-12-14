@@ -78,7 +78,10 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 .lnk{background:none;border:0;color:inherit;padding:0;text-align:left;cursor:pointer;font:inherit}
 .btn.wbtn{background:#fff;color:#2f7bec;min-height:40px;padding:6px 14px}.btn.wbtn.ghost{background:#ffffff26;color:#fff}
 .list10 .v{width:100%;background:none;border:0;border-top:1px solid #e1ebf7;text-align:left;cursor:pointer;color:#15233a;font:inherit}
-.day.is-today{outline:2px solid var(--blue)}.day .e{border:0;text-align:left;cursor:pointer;font:inherit;font-size:13px;font-weight:600}.day .e small{display:block;font-weight:500;opacity:.85;font-size:11.5px}.day .e.fin{background:var(--sageS);color:var(--sage)}
+.day.is-today{outline:2px solid var(--blue)}
+.week.month{grid-template-columns:repeat(7,minmax(96px,1fr));gap:6px}.week.month .day{min-height:112px;padding:7px;gap:4px}.week.month .day.out{opacity:.45}.week.month .e{font-size:12px;padding:5px 7px}.week.month .e small{font-size:10.5px}
+.mhead{display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));gap:6px;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;padding-left:8px}
+.day .d{display:flex;justify-content:space-between;align-items:center}.dadd{border:0;background:transparent;color:var(--mute);font:600 16px/1 inherit;cursor:pointer;width:22px;height:22px;border-radius:7px;opacity:.5}.dadd:hover,.day:hover .dadd{opacity:1;background:var(--card);color:var(--blue)}.day .e{border:0;text-align:left;cursor:pointer;font:inherit;font-size:13px;font-weight:600}.day .e small{display:block;font-weight:500;opacity:.85;font-size:11.5px}.day .e.fin{background:var(--sageS);color:var(--sage)}
 .ff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 12px}.fl{display:grid;gap:4px;font-size:13px;color:var(--mute)}.fl.full{grid-column:1/-1}
 .dfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
 .drawer{align-items:start;overflow:auto}.dcard{width:min(520px,100%);margin:4vh auto}.dcard.wide{width:min(820px,100%)}.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
