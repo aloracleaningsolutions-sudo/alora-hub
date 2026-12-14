@@ -231,16 +231,16 @@ V.schedule = () => {
 };
 
 // ----- Homes -----
-let homeFilter = 'all';
+let homeFilter = 'active';
 V.homes = () => {
-  const f = [['all', 'All'], ['active', 'Active'], ['paused', 'Paused'], ['cancelled', 'Cancelled']];
+  const f = [['active', 'Active'], ['paused', 'Paused'], ['cancelled', 'Cancelled'], ['all', 'All']];
   return `${top('Homes', D.customers.length + ' homes · new Zenbooker customers appear here automatically', '<button class="btn soft" data-newhome="1">+ New client (not in Zenbooker)</button>')}
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center"><input id="q" type="search" placeholder="Search name, area or plan" style="${inp};max-width:340px;padding:11px 14px;background:var(--card)">
   <div class="seg">${f.map(([k, l]) => `<button data-hf="${k}" class="${k === homeFilter ? 'on' : ''}">${l} <span>${k === 'all' ? D.customers.length : D.customers.filter(c => c.status === k).length}</span></button>`).join('')}</div></div>
   <div class="tiles" id="homeGrid">${homeTiles('')}</div>`;
 };
 function homeTiles(t) {
-  const list = D.customers.filter(c => (homeFilter === 'all' || c.status === homeFilter) && (!t || (homeName(c) + ' ' + (c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.address || '') + ' ' + (c.plan_name || '')).toLowerCase().includes(t)));
+  const list = D.customers.filter(c => (homeFilter === 'all' || c.status === homeFilter) && (!t || (homeName(c) + ' ' + (c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.address || '') + ' ' + (c.plan_name || '')).toLowerCase().includes(t))).sort((x, y) => ({ active: 0, paused: 1, cancelled: 2 }[x.status] ?? 3) - ({ active: 0, paused: 1, cancelled: 2 }[y.status] ?? 3) || homeName(x).localeCompare(homeName(y)));
   return list.map(c => { const nv = upcoming().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b><i class="sdot ${c.status === 'paused' ? 'p' : c.status === 'cancelled' ? 'x' : 'a'}" title="${esc(c.status)}${c.zenbooker_customer_id ? ' · from Zenbooker' : ''}"></i>${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
 }
 const CF = [['first_name', 'First name'], ['last_name', 'Last name'], ['home_name', 'Home name'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email'], ['address', 'Address'],
