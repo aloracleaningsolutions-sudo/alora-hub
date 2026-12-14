@@ -154,10 +154,22 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 // ---------- views ----------
 const V = {};
 
+// ----- car restock & prep: due after every finished cleaning until marked done -----
+function carState() {
+  const readyAt = LS('car-ready', null);
+  const doneAfter = finished().filter(v => v.finished_at && (!readyAt || new Date(v.finished_at) > new Date(readyAt))).sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at));
+  return { due: doneAfter.length > 0, last: doneAfter[0], count: doneAfter.length, readyAt };
+}
+function carCard() {
+  const s = carState();
+  if (s.due) return `<div class="carcard due"><div class="grow"><div class="ct">🚗 Car restock & prep is due</div><div class="cm">After ${esc(homeName(cust(s.last.customer_id)))} (${fmtDay(iso(new Date(s.last.finished_at)))})${s.count > 1 ? ` and ${s.count - 1} more cleaning${s.count > 2 ? 's' : ''}` : ''}. Restock supplies, bag dirty microfiber, empty trash, charge the car.</div></div><button class="btn carbtn" data-carready="1">Car is ready ✓</button></div>`;
+  return `<div class="carcard ok"><div class="grow"><div class="ct">🚗 Car is ready</div><div class="cm">${s.readyAt ? 'Prepped ' + new Date(s.readyAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Marks itself due after each finished cleaning.'}</div></div></div>`;
+}
+
 V.today = () => {
   const T = TODAY();
   const todays = D.visits.filter(v => v.scheduled_date === T && !DEAD.includes(v.status));
-  const next = ahead().filter(v => v.scheduled_date > T).slice(0, 10);
+  const next = upcoming().filter(v => v.scheduled_date > T).slice(0, 10);
   const weekEnd = iso(addDays(new Date(), 7 - ((new Date().getDay() + 6) % 7)));
   const thisWeek = D.visits.filter(v => v.scheduled_date >= T && v.scheduled_date < weekEnd && !DEAD.includes(v.status)).length;
   const active = D.customers.filter(c => c.status === 'active').length;
@@ -168,7 +180,7 @@ V.today = () => {
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const step = v => v.status === 'scheduled' ? ['on_the_way', 'Mark on the way'] : v.status === 'on_the_way' ? ['arrived', 'Mark arrived'] : v.status === 'arrived' ? ['finish', 'Finish visit'] : null;
   return `${top(`${hello}, Andres`, new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · here is what is next')}
-  <div class="hero next"><div><div class="k">Today · ${todays.length} visit${todays.length === 1 ? '' : 's'}</div>
+  ${carState().due ? carCard() : ''}<div class="hero next"><div><div class="k">Today · ${todays.length} visit${todays.length === 1 ? '' : 's'}</div>
   ${todays.length ? todays.map(v => { const c = cust(v.customer_id); const s = step(v); return `<div class="visit"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button class="lnk" data-home="${c.id}" style="font-weight:800;font-size:22px">${esc(homeName(c))}</button><div style="font-weight:700">${esc(v.window_label || '')}</div></div><div class="k">${esc(town(c))}${c.beds ? ` · ${+c.beds} bd · ${+c.baths || 0} ba` : ''} · ${esc(planLabel(c))}</div>
   <div style="margin-top:8px"><span class="k">Focus</span> <b class="inl">${esc(focusOf(v))}</b></div><div><span class="k">Crew</span> <b class="inl">${esc(teamNames(v.team_ids))}</b></div>
   <div class="k" style="margin-top:4px">${esc([c.entry_notes ? 'Entry: ' + c.entry_notes : '', c.pets ? 'Pets: ' + c.pets : ''].filter(Boolean).join(' · ') || c.address || '')}</div>
@@ -192,15 +204,15 @@ function needsYou() {
 let weekStart = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
 V.schedule = () => {
   const ws = pdate(weekStart), days = [...Array(7)].map((_, i) => iso(addDays(ws, i)));
-  const inWeek = D.visits.filter(v => v.scheduled_date >= days[0] && v.scheduled_date <= days[6] && !DEAD.includes(v.status)).concat(planned().filter(v => v.scheduled_date >= days[0] && v.scheduled_date <= days[6]));
+  const inWeek = D.visits.filter(v => v.scheduled_date >= days[0] && v.scheduled_date <= days[6] && !DEAD.includes(v.status));
   const m = monthKey(TODAY()); const monthCount = D.visits.filter(v => monthKey(v.scheduled_date) === m && !DEAD.includes(v.status)).length;
   const doneMonth = D.visits.filter(v => monthKey(v.scheduled_date) === m && v.status === 'finished').length;
   const run = [...reorder];
-  return `${top('Schedule', 'Live from Zenbooker · ' + (D.zbLast ? 'last update ' + new Date(D.zbLast).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'waiting for the first update'), `<button class="btn" data-newvisit="${TODAY()}">+ Add visit</button>`)}
+  return `${top('Schedule', 'Live from Zenbooker · ' + (D.zbLast ? 'last update ' + new Date(D.zbLast).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'waiting for the first update'), `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn soft" style="text-decoration:none;display:inline-flex;align-items:center" href="https://calendar.google.com/calendar/u/?authuser=aloracleaningsolutions@gmail.com" target="_blank" rel="noopener">Open Google Calendar</a><button class="btn soft" data-gcal="1">Resync calendar</button><button class="btn" data-newvisit="${TODAY()}">+ Add visit</button></div>`)}
   <div class="grid g4" style="margin-bottom:16px">${kpi('Visits this week', '' + inWeek.length, 'Capacity 12 (2 a day)')}${kpi('Booked this month', '' + monthCount, 'Hire a lead at 15')}${kpi('Finished this month', '' + doneMonth)}${kpi('Supply run', run.length ? run.length + ' item' + (run.length > 1 ? 's' : '') : 'None', run.length ? fmtDay(supplyDay) : 'Tap Reorder in Supplies')}</div>
   <div class="card scroll"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Week of ${pdate(days[0]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</h2><div style="display:flex;gap:6px"><button class="btn soft" style="${sbtn}" data-wk="-7" aria-label="Previous week">‹</button><button class="btn soft" style="${sbtn}" data-wk="0">This week</button><button class="btn soft" style="${sbtn}" data-wk="7" aria-label="Next week">›</button></div></div>
   <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => v.planned ? `<button class="e plan" data-planned="${esc(v.summary || '')}">${esc(vName(v))}<small>${esc(v.window_label || '')} · planned</small></button>` : `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${v.zenbooker_job_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
-  <div class="sub" style="margin-top:12px">${P('Visit')} ${P('Finished', 'g')} ${P('Planned', 'a')} ${P('Supply run', 'a')} Planned visits come from Zenbooker recurring bookings and turn into real visits when Zenbooker creates the job. Tap a visit to change its date, crew or status. Customers see changes in their app.</div></div>`;
+  <div class="sub" style="margin-top:12px">${P('Visit')} ${P('Finished', 'g')} ${P('Supply run', 'a')} Every visit is also in your Google Calendar, where recurring memberships show every month ahead. Tap a visit to change its date, crew or status. Customers see changes in their app.</div></div>`;
 };
 
 // ----- Homes -----
@@ -214,7 +226,7 @@ V.homes = () => {
 };
 function homeTiles(t) {
   const list = D.customers.filter(c => (homeFilter === 'all' || c.status === homeFilter) && (!t || (homeName(c) + ' ' + (c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.address || '') + ' ' + (c.plan_name || '')).toLowerCase().includes(t)));
-  return list.map(c => { const nv = ahead().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b>${c.zenbooker_customer_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
+  return list.map(c => { const nv = upcoming().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b>${c.zenbooker_customer_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
 }
 const CF = [['first_name', 'First name'], ['last_name', 'Last name'], ['home_name', 'Home name'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email'], ['address', 'Address'],
   ['status', 'Membership status', 'select', MSTAT], ['plan_name', 'Plan name'], ['cadence_days', 'Every how many days', 'number'], ['price', 'Price per visit ($)', 'number'], ['default_window', 'Arrival window'],
@@ -299,6 +311,7 @@ V.supplies = () => {
   const runDays = [...Array(14)].map((_, i) => iso(addDays(new Date(), i)));
   if (!runDays.includes(supplyDay)) runDays.unshift(supplyDay);
   return `${top('Supplies', 'What we have, what is low, and when we buy it')}
+  ${carCard()}
   <div class="grid g4" style="margin-bottom:16px">${kpi('Items tracked', '' + inv.length)}${kpi('Below par', '' + low.length, low.length ? 'Tap Reorder to add to the supply run' : 'All stocked', low.length ? 'warn' : '')}${kpi('On next supply run', '' + reorder.size, fmtDay(supplyDay))}${kpi('Supplies per visit', money(costs.supplies), 'Set in Money')}</div>
   <div class="card scroll" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">Inventory</h2><label style="display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px">Supply run on<select id="sday" style="${inp};width:auto">${runDays.map(d => `<option value="${d}" ${d === supplyDay ? 'selected' : ''}>${fmtDay(d)}</option>`).join('')}</select></label></div>
   <table class="stack"><thead><tr><th>Item</th><th>On hand</th><th>Keep at</th><th>Unit cost</th><th>Reorder</th><th></th></tr></thead><tbody>
@@ -405,6 +418,10 @@ async function compress(file) {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-visit],a'); if (!t || !(view.contains(t) || drawerEl.contains(t))) return; const d = t.dataset;
   if (d.t2) { closeDrawer(); location.hash = d.t2; return; }
+  if (d.carready) { SV('car-ready', new Date().toISOString()); show(); toast('Car marked ready ✓'); return; }
+  if (d.gcal) { t.disabled = true; t.textContent = 'Syncing…'; try { const { data, error } = await db.functions.invoke('gcal-sync', { body: { all: true } }); let b = data; if (error) { try { b = await error.context.json(); } catch { b = { error: error.message }; } }
+      if (b && b.skipped) toast('Google Calendar is not connected yet. Finish the Google setup first.', true); else if (b && b.ok) toast(`Google Calendar updated · ${b.visits} visits, ${b.series} recurring`); else toast('Calendar sync: ' + ((b && (b.error || (b.errors || [])[0])) || 'failed'), true);
+    } finally { if (t.isConnected) { t.disabled = false; t.textContent = 'Resync calendar'; } } return; }
   if (t.dataset.planned !== undefined) { toast('Planned from the Zenbooker recurring booking' + (d.planned ? ' (' + d.planned + ')' : '') + '. It becomes a real visit when Zenbooker creates the job.'); return; }
   if (d.home && !d.copy) { e.preventDefault(); openHome(d.home, d.htab || 'details'); return; }
   if (d.htab2) { HX.tab = d.htab2; if (d.htab2 === 'messages') return openHome(HX.c.id, 'messages'); renderHome(); return; }
