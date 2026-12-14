@@ -87,8 +87,11 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 <div class="toast" id="toast"></div>
 <div id="login" hidden><form id="lf"><svg viewBox="0 0 100 100" fill="none" stroke="#2f7bec" stroke-width="13" stroke-linecap="round" width="48" height="48"><path d="M14 88L50 14"/><path d="M84 10L54 64"/><circle cx="66" cy="77" r="14"/></svg><h1>Alora <span style="color:var(--blue)">Hub</span></h1><p class="sub">Sign in with your Alora admin email.</p>
 <input id="le" type="email" autocomplete="username" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn" id="lb">Sign in</button><p id="lerr" class="lerr"></p></form></div>
+<div id="mfa" hidden><form id="mf"><svg viewBox="0 0 100 100" fill="none" stroke="#2f7bec" stroke-width="13" stroke-linecap="round" width="48" height="48"><path d="M14 88L50 14"/><path d="M84 10L54 64"/><circle cx="66" cy="77" r="14"/></svg><h1 id="mt">Enter your code</h1><p class="sub" id="ms">Open your authenticator app and type the 6-digit code for Alora Hub.</p>
+<div id="mq" hidden><img id="mqr" alt="QR code to scan with your authenticator app" width="180" height="180" style="background:#fff;border-radius:12px;padding:8px;display:block;margin:4px auto"><p class="sub" style="font-size:13px;text-align:center">Can't scan? Enter this key in the app:<br><code id="mkey" style="font-size:13px;word-break:break-all"></code></p></div>
+<input id="mc" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" required><button class="btn" id="mb">Verify</button><button type="button" id="mo" style="background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer">Sign out</button><p id="merr" class="lerr"></p></form></div>
 <div id="boot" class="bootmsg">Loading Alora Hub…</div>
-<style>#login[hidden],#boot[hidden]{display:none!important}#login{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);padding:16px;z-index:50}#login form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;display:grid;gap:12px}#login input{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.lerr{color:#e5484d;margin:0;font-size:14px;min-height:1em}.bootmsg{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute)}</style>
+<style>#login[hidden],#mfa[hidden],#boot[hidden]{display:none!important}#login,#mfa{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);padding:16px;z-index:50}#login form,#mfa form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;display:grid;gap:12px}#login input,#mfa input{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.lerr{color:#e5484d;margin:0;font-size:14px;min-height:1em}.bootmsg{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute)}</style>
 <script type="text/plain" id="appsrc">{
 const ic={
 today:'<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
@@ -288,7 +291,28 @@ const $=id=>document.getElementById(id);let opsPayload=null,t1,t2,started=false;
 const sync=(m,bad)=>{const e=$('sync');if(e){e.textContent=m;e.style.color=bad?'#e5484d':''}};
 window.saveHub=()=>{sync('Saving…');clearTimeout(t1);t1=setTimeout(async()=>{const{error}=await hub.from('hub_state').upsert({id:'main',payload:window.HUB,updated_at:new Date().toISOString()});sync(error?'Not saved':'Saved',!!error);if(error)console.error(error)},800)};
 window.saveOps=o=>{sync('Saving…');clearTimeout(t2);t2=setTimeout(async()=>{const payload={...(opsPayload||{}),...o};const{error}=await ops.from('alora_ops').upsert({id:'main',payload,updated_at:new Date().toISOString()},{onConflict:'id'});opsPayload=payload;sync(error?'Checklist not saved':'Saved',!!error);if(error)console.error(error)},800)};
-async function start(){$('login').hidden=true;$('boot').hidden=false;
+let factorId=null;
+async function gate(){$('login').hidden=true;$('boot').hidden=false;
+const{data:aal,error:ae}=await hub.auth.mfa.getAuthenticatorAssuranceLevel();
+if(ae){$('boot').hidden=true;$('login').hidden=false;$('lerr').textContent=ae.message;return}
+if(aal.currentLevel==='aal2')return start();
+const{data:f}=await hub.auth.mfa.listFactors();
+const ok=(f?.totp||[]).find(x=>x.status==='verified');
+$('boot').hidden=true;$('mfa').hidden=false;$('merr').textContent='';$('mc').value='';
+if(ok){factorId=ok.id;$('mq').hidden=true;$('mt').textContent='Enter your code';$('ms').textContent='Open your authenticator app and type the 6-digit code for Alora Hub.'}
+else{for(const x of (f?.all||[]))if(x.status!=='verified')await hub.auth.mfa.unenroll({factorId:x.id});
+const{data:en,error:ee}=await hub.auth.mfa.enroll({factorType:'totp',friendlyName:'Alora Hub '+Date.now()});
+if(ee){$('merr').textContent=ee.message;return}
+factorId=en.id;$('mqr').src=en.totp.qr_code;$('mkey').textContent=en.totp.secret;$('mq').hidden=false;
+$('mt').textContent='Set up 2-step login';$('ms').textContent='One-time setup: scan this with Google Authenticator, Authy or your iPhone Passwords app, then type the 6-digit code it shows.'}
+setTimeout(()=>$('mc').focus(),50)}
+$('mf').addEventListener('submit',async e=>{e.preventDefault();$('mb').disabled=true;$('merr').textContent='';
+const{error}=await hub.auth.mfa.challengeAndVerify({factorId,code:$('mc').value.trim()});$('mb').disabled=false;
+if(error){$('merr').textContent='That code did not work. Check the time on your phone and try the newest code.';return}
+$('mfa').hidden=true;start()});
+$('mo').onclick=async()=>{await hub.auth.signOut();location.reload()};
+async function start(){$('login').hidden=true;$('mfa').hidden=true;$('boot').hidden=false;
+const{data:lv}=await hub.auth.mfa.getAuthenticatorAssuranceLevel();if(lv?.currentLevel!=='aal2')return gate();
 const[a,b]=await Promise.all([hub.from('hub_state').select('payload').eq('id','main').maybeSingle(),ops.from('alora_ops').select('payload').eq('id','main').maybeSingle()]);
 if(a.error){$('boot').hidden=true;$('login').hidden=false;$('lerr').textContent=a.error.code==='42501'?'This account is not an Alora admin.':'Could not load the hub: '+a.error.message;await hub.auth.signOut();return}
 window.HUB=a.data?.payload||{};opsPayload=b.data?.payload||null;
@@ -299,8 +323,8 @@ if(!adm){$('boot').hidden=true;$('login').hidden=false;$('lerr').textContent='Th
 $('boot').hidden=true;if(started)return;started=true;
 const sc=document.createElement('script');sc.textContent=$('appsrc').textContent.replace(/<\\\//g,'</');document.body.appendChild(sc);
 $('signout').onclick=async()=>{await hub.auth.signOut();location.reload()}}
-$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lb').disabled=true;$('lerr').textContent='';const{error}=await hub.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});$('lb').disabled=false;if(error){$('lerr').textContent=error.message;return}start()});
-hub.auth.getSession().then(({data})=>{if(data.session)start();else{$('boot').hidden=true;$('login').hidden=false}});
+$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lb').disabled=true;$('lerr').textContent='';const{error}=await hub.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});$('lb').disabled=false;if(error){$('lerr').textContent=error.message;return}gate()});
+hub.auth.getSession().then(({data})=>{if(data.session)gate();else{$('boot').hidden=true;$('login').hidden=false}});
 }
 </script>
 </body>
