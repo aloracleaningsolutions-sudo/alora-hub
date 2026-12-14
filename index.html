@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alora Hub</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A draft operating hub for a premium home-cleaning membership business. A left rail switches between Today, Schedule, Homes, Quality, Team, Supplies, Bookings, Money, Apps and Playbook views filled with sample data. Bright Alora blue on white, styled like a wellness app dashboard; also called an ops dashboard or internal admin.">
+<meta name="claude:search" content="An operating hub for a premium home-cleaning membership business. A left rail switches between Today, Schedule, Homes, Quality, Team, Supplies, Bookings, Money, Apps and Playbook views for running visits, homes and crew. Bright Alora blue on white, styled like a wellness app dashboard; also called an ops dashboard or internal admin.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f7fd,#0a1220);--card:light-dark(#fff,#111c2e);--ink:light-dark(#15233a,#e8f0fb);--mute:light-dark(#6b7a90,#93a3ba);--line:light-dark(#e1ebf7,#1f2e47);--blue:light-dark(#2f7bec,#6aa6ff);--blueS:light-dark(#e8f1fe,#15274a);--sage:light-dark(#1f63c9,#8fbcff);--sageS:light-dark(#e3eefc,#16294a);--amber:light-dark(#d98a1f,#f0b45e);--amberS:light-dark(#fdf1df,#2e2212);--rail:light-dark(#fff,#0d1726)}
@@ -53,7 +53,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 .ladder{display:grid;gap:10px}.rung{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;padding:14px;border-radius:16px;background:var(--bg)}.rung b{font-size:24px;font-weight:800;color:var(--blue)}.rung.on{outline:2px solid var(--sage)}
 .app-card{display:flex;flex-direction:column;gap:10px}.app-card .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--sage);display:inline-block;margin-right:6px}
-.week{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:8px}.day{background:var(--bg);border-radius:14px;padding:10px;min-height:150px;display:flex;flex-direction:column;gap:6px}.day .d{font-weight:700;font-size:13px;color:var(--mute)}.day .e{background:var(--blue);color:#fff;border-radius:10px;padding:8px;font-size:13px;font-weight:600}.slot{border:1.5px dashed var(--line);background:none;color:var(--mute);border-radius:10px;padding:8px;font-size:13px;min-height:40px}.slot:hover{border-color:var(--blue);color:var(--blue)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(112px,1fr));gap:8px}.day{background:var(--bg);border-radius:14px;padding:10px;min-height:150px;display:flex;flex-direction:column;gap:6px}.day .d{font-weight:700;font-size:13px;color:var(--mute)}.day .e{background:var(--blue);color:#fff;border-radius:10px;padding:8px;font-size:13px;font-weight:600}.slot{border:1.5px dashed var(--line);background:none;color:var(--mute);border-radius:10px;padding:8px;font-size:13px;min-height:40px}.slot:hover{border-color:var(--blue);color:var(--blue)}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}.facts span{color:var(--mute)}.note{background:var(--amberS);color:var(--amber);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:600}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--bg);color:var(--mute)}.chips span.on{background:var(--blue);color:#fff;font-weight:600}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.form label{font-size:13px;color:var(--mute);display:grid;gap:4px}.form select,.form input{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}.quote{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;background:var(--blueS);border-radius:16px;padding:14px}.quote span{font-size:12.5px;color:var(--mute);display:block}.quote b{font-size:24px;font-weight:800}
 .hero.next{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.list10{background:#fff;color:#15233a;border-radius:18px;padding:14px 16px}.list10 .v{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #e1ebf7;font-size:14px}.list10 .when{width:84px;flex:none;display:flex;flex-direction:column;line-height:1.2;font-size:12.5px;color:#6b7a90}.list10 b{font-size:14.5px;font-weight:700;display:inline;line-height:1.25}.list10 .when b{color:#15233a;font-size:13.5px}.list10 .grow{display:flex;flex-direction:column;line-height:1.25}.list10 .grow span{font-size:12.5px;color:#6b7a90}
@@ -75,6 +75,18 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 .eng{border:1px solid var(--line);border-radius:16px;margin-top:10px;overflow:hidden}.eh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.eh i{width:8px;height:8px;border-radius:50%}.eh b{font:600 15px "Oswald",sans-serif;text-transform:uppercase;letter-spacing:.03em;flex:1}.eh span{font-size:12.5px;color:var(--mute)}.mp{width:60px;height:4px;border-radius:9px;background:var(--line);overflow:hidden}.mp u{display:block;height:100%}
 .task{display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:10px 14px;text-align:left;min-height:44px}.eh+.task{border-top:0}.task em{width:20px;height:20px;border:1.5px solid var(--line);border-radius:6px;flex:none}.task.on em{background:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 3px var(--card)}.task.on span{color:var(--mute);text-decoration:line-through}.task span{flex:1}.task small{color:var(--mute);font-size:12px}
 .pdiv{margin:16px 0 4px;text-align:center;font-weight:700;font-size:13px;color:var(--sage)}.erow{display:flex;gap:6px;padding:6px 10px}
+.lnk{background:none;border:0;color:inherit;padding:0;text-align:left;cursor:pointer;font:inherit}
+.btn.wbtn{background:#fff;color:#2f7bec;min-height:40px;padding:6px 14px}.btn.wbtn.ghost{background:#ffffff26;color:#fff}
+.list10 .v{width:100%;background:none;border:0;border-top:1px solid #e1ebf7;text-align:left;cursor:pointer;color:#15233a;font:inherit}
+.day.is-today{outline:2px solid var(--blue)}.day .e{border:0;text-align:left;cursor:pointer;font:inherit;font-size:13px;font-weight:600}.day .e small{display:block;font-weight:500;opacity:.85;font-size:11.5px}.day .e.fin{background:var(--sageS);color:var(--sage)}
+.ff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 12px}.fl{display:grid;gap:4px;font-size:13px;color:var(--mute)}.fl.full{grid-column:1/-1}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
+.drawer{align-items:start;overflow:auto}.dcard{width:min(520px,100%);margin:4vh auto}.dcard.wide{width:min(820px,100%)}.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.h3{font-size:15px;margin:18px 0 8px}.thread{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:4px}.msg{background:var(--bg);border-radius:14px;padding:10px 12px;max-width:80%}.msg.me{align-self:flex-end;background:var(--blueS)}.msg small{display:block;color:var(--mute);font-size:11.5px;margin-top:4px}
+.linkbox{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:12px;padding:8px 10px}.linkbox code{flex:1;font-size:13px;overflow-wrap:anywhere}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}.chips2 label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}.pgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}.upl{display:grid;place-items:center;aspect-ratio:1;cursor:pointer;text-align:center}
+.btn.danger{color:#e5484d}.dotc{width:12px;height:12px;border-radius:50%;flex:none}.avl{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--mute)}.avl.on{background:var(--sageS);color:var(--sage);border-color:transparent;font-weight:700}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.2s;pointer-events:none}.toast.on{opacity:1}
 @media(max-width:860px){.app{grid-template-columns:1fr}nav{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:10px;z-index:5}.brand,nav .foot{display:none}nav button{flex:none}.hero{grid-template-columns:1fr}.cal div{min-height:60px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
@@ -92,195 +104,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 <input id="mc" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" required><button class="btn" id="mb">Verify</button><button type="button" id="mo" style="background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer">Sign out</button><p id="merr" class="lerr"></p></form></div>
 <div id="boot" class="bootmsg">Loading Alora Hub…</div>
 <style>#login[hidden],#mfa[hidden],#boot[hidden]{display:none!important}#login,#mfa{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);padding:16px;z-index:50}#login form,#mfa form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;display:grid;gap:12px}#login input,#mfa input{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.lerr{color:#e5484d;margin:0;font-size:14px;min-height:1em}.bootmsg{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute)}</style>
-<script type="text/plain" id="appsrc">{
-const ic={
-today:'<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
-schedule:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-homes:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-quality:'<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/>',
-team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.4.2 4 1.9 4.5 5"/>',
-supplies:'<path d="M9 3h6v4l2 3v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10l2-3z"/><path d="M7 13h10"/>',
-bookings:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M15 16l2 2 3-4"/>',
-money:'<rect x="2.5" y="6" width="19" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.8"/>',
-apps:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-playbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'};
-const tabs=[['today','Today'],['schedule','Schedule'],['homes','Homes'],['quality','Quality'],['team','Team'],['supplies','Supplies'],['bookings','Bookings'],['money','Money'],['apps','Apps'],['playbook','Playbook']];
-const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic[k]}<\/svg>`;
-const nav=document.getElementById('nav'),view=document.getElementById('view'),toastEl=document.getElementById('toast');
-nav.insertAdjacentHTML('beforeend',tabs.map(([k,n])=>`<button data-t="${k}">${svg(k)}${n}<\/button>`).join('')+'<div class="foot"><span id="sync">Saved<\/span> · <button id="signout" style="background:none;border:0;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">Sign out<\/button><br>Homes & visits: sample data<\/div>');
-const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),1800)};
-const top=(t,s)=>`<div class="top"><div><h1>${t}<\/h1><div class="sub">${s}<\/div><\/div><span class="sample">Sample data for the draft<\/span><\/div>`;
-const kpi=(l,v,n)=>`<div class="card kpi"><span>${l}<\/span><b>${v}<\/b>${n?`<small>${n}<\/small>`:''}<\/div>`;
-const P=(t,c='')=>`<span class="pill ${c}">${t}<\/span>`;
-const row=(t,m,r='')=>`<div class="row"><div class="grow"><div class="t">${t}<\/div>${m?`<div class="m">${m}<\/div>`:''}<\/div>${r}<\/div>`;
-const areas=['Kitchen','Baths','Baseboards','Inside oven','Cabinet fronts','Light fixtures','Inside windows','Fridge'];
-const names=['Nguyen','Carter','Harper','Bello','Patel','Morgan','Lane','Ortiz','Kim','Rivera','Brooks','Shah','Foster','Reyes','Coleman','Price','Hayes','Diaz','Ward','Silva','Grant','Meyer','Kelly','Wong','Bishop','Cruz','Hale','Lopez','Moss','Nash','Owens','Park','Quinn','Ross','Stone','Tate','Vega','Webb','Young','Adler'];
-const towns=['Dunwoody','Brookhaven','Sandy Springs','Roswell','Alpharetta','Johns Creek','Marietta','Milton'];
-const plansC=['Biweekly','Monthly','Monthly','Biweekly','Weekly','Monthly'];
-const entries=['Garage keypad','Lockbox at side door','Client home','Front door code','Lockbox'];
-const notesC=['Chandelier ladder in garage','Unscented products in nursery','Skip office, client works from home','Marble counters: pH-neutral only','Shoes off at the door','Dog stays in laundry room'];
-const homes=names.map((n,i)=>({n:n+' home',a:towns[i%8],size:(3+i%3)+' bd · '+(2+i%3)+' ba',plan:i==4?'Deep Reset':plansC[i%6],price:300+(i*17)%90,next:i<2?'Today':['Tue 15','Wed 16','Fri 18','Sat 19','Tue 22','Wed 23','Jan 5','Jan 7'][i%8],st:i==4?'First visit':i==5||i==17?'Paused':'Member',entry:entries[i%5],pets:['None','1 dog','2 cats','None','1 dog, gated'][i%5],park:['Driveway','Street','Guest spot 4'][i%3],notes:notesC[i%6]}));
-const today=[{t:'10:00 AM',h:'Nguyen home',a:'Dunwoody · 4 bd · 3 ba · Biweekly',f:'Full deep clean + light fixtures',e:'Garage keypad · No pets · Street parking',c:'Lucia + Daniela'},{t:'1:20 PM',h:'Carter home',a:'Brookhaven · 5 bd · 4 ba · Biweekly',f:'Full deep clean + shower glass',e:'Front door code · No pets · Guest spot 4',c:'Lucia + Daniela'}];
-const visits=[['Tue 15','10:00','Nguyen home','Dunwoody','Biweekly'],['Wed 16','10:00','Harper home','Sandy Springs','Monthly'],['Fri 18','10:00','Carter home','Brookhaven','Biweekly'],['Sat 19','9:30','Bello home','Roswell','Monthly'],['Tue 22','10:00','Patel home','Alpharetta','First visit'],['Wed 23','1:00','Lane home','Dunwoody','Monthly'],['Mon 28','10:00','Kim home','Roswell','Monthly'],['Tue 29','10:00','Nguyen home','Dunwoody','Biweekly'],['Wed 30','10:00','Ortiz home','Sandy Springs','Monthly'],['Fri Jan 1','10:00','Carter home','Brookhaven','Biweekly']];
-const LS=(k,d)=>window.HUB[k]??d;const SV=(k,v)=>{window.HUB[k]=v;window.saveHub()};
-let inv=LS('alora-inv',[['All-purpose cleaner',3,4,9],['Glass cleaner',1,3,7],['pH-neutral stone cleaner',2,2,14],['Microfiber cloths',38,40,1],['Mop pads',10,8,3],['Trash bags (box)',2,2,12],['Shoe covers (box)',1,2,10],['Lavender diffuser oil',1,2,11]]);
-let equip=LS('alora-equip',[['Vacuum 1 (Dyson)','Filter washed Dec 1','OK'],['Vacuum 2','Filter due Dec 15','Due'],['Steam mop','Pad swap monthly','OK'],['Uniforms (4 sets)','1 needs replacing','Due']]);
-let ladder=LS('alora-ladder',[['Now','You drive the crew in the Alora car until 15 visits a month. You don\'t clean.'],['15/mo','Hire a cleaning lead who drives the Alora car to every visit.'],['25–30/mo','Lead goes only on first visits. Backup cleaners in their own car do repeats.']]);
-let reorder=new Set(LS('alora-re',['Glass cleaner'])),supplyDay=LS('alora-day','Thu 17'),editLadder=false,editEquip=false,homeFilter='All',openHome=-1;
-const OPS0={dailyEngines:[{id:'outreach',title:'Outreach',color:'#3B9EE8',tasks:[{id:'o1',text:'Send 15 DMs to influencers for collab',tag:'×15'},{id:'o2',text:'Send 5 collab pitches to real estate agents',tag:'×5'},{id:'o3',text:'Follow up — past customers, emails, DMs'},{id:'o4',text:'Promote on Nextdoor — 20 min'}]},{id:'conversion',title:'Conversion',color:'#F2A840',tasks:[{id:'c1',text:'Call leads — customers, agents, PMs'},{id:'c2',text:'Answer Google reviews'},{id:'c3',text:'Send appreciation to returning customers'}]},{id:'ops',title:'Ops',color:'#5DBF9A',tasks:[{id:'p1',text:'Assign cleaners for upcoming bookings'},{id:'p2',text:'Check car supplies and inventory'},{id:'p3',text:'Check quality + ask new customers for Google review'}]},{id:'content',title:'Content',color:'#9B8FE0',tasks:[{id:'cn1',text:'Upload job site story or get photo from cleaner'},{id:'cn2',text:'Engage on social — 30 likes, 10 comments'}]}],
-weeklyTasks:[['Marketing','Content planning for next week'],['Marketing','Marketing report — ad spend, top content, key metrics, growth'],['Marketing','Schedule 2 photos and 1 video to Google Business'],['Marketing','Promote ads on Instagram and Facebook'],['Marketing','Shoot content for the week'],['Marketing','Promote ads on Google'],['Marketing','Set promo codes for collabs'],['Finance','Payout cleaners and contractors'],['Ops','Check inventory and order — always stock for 20 cleanings'],['Review','Track results — what worked, what didn\'t, double down'],['Review','Follow up with people who haven\'t answered']].map((t,i)=>({id:'w'+(i+1),engine:t[0],title:t[1]})),
-monthlyTasks:[['Finance','Full monthly finances review'],['Legal','Check legal docs — privacy policy, T&Cs, handbook, legal formation'],['Systems','Review SOPs — faster and more efficient'],['AI','Update AI answers in Quo']].map((t,i)=>({id:'m'+(i+1),engine:t[0],title:t[1]})),completions:{}};
-let OPS=window.OPSDATA||OPS0,opsEdit=false,opsDay=new Date();
-const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const wkey=d=>{const m=new Date(d),w=m.getDay();m.setDate(m.getDate()-(w===0?6:w-1));return 'week-'+dk(m)};
-const mkey=d=>`month-${d.getFullYear()}-${d.getMonth()+1}`;
-const isSat=d=>d.getDay()===6,is30=d=>d.getDate()===Math.min(30,new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
-const saveOps=()=>window.saveOps(OPS);
-const saveAll=()=>{SV('alora-inv',inv);SV('alora-equip',equip);SV('alora-ladder',ladder);SV('alora-re',[...reorder]);SV('alora-day',supplyDay)};
-const inp='font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%';
-const prices={'Deep Reset':[210,30,50,20],'Monthly':[180,22,36,15],'Biweekly':[160,20,30,12],'Weekly':[145,18,29,12]};
 
-const V={
-today:()=>{const rc=1;return `${top('Good morning, Andres','Sunday, December 13 · here is what is next')}
-<div class="hero next"><div><div class="k">Today · ${today.length} visits<\/div>
-${today.map(v=>`<div class="visit"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="font-weight:800;font-size:22px">${v.h}<\/div><div style="font-weight:700">${v.t}<\/div><\/div><div class="k">${v.a}<\/div>
-<div style="margin-top:8px"><span class="k">Focus<\/span> <b class="inl">${v.f}<\/b><\/div><div><span class="k">Crew<\/span> <b class="inl">${v.c}<\/b><\/div><div class="k" style="margin-top:4px">${v.e}<\/div><\/div>`).join('')}<\/div>
-<div class="list10"><div style="font-weight:700;margin-bottom:6px">Next 10 visits<\/div>${visits.map(v=>`<div class="v"><span class="when"><b>${v[0]}<\/b>${v[1]}<\/span><span class="grow"><b>${v[2]}<\/b><span>${v[3]}<\/span><\/span>${P(v[4],v[4]=='First visit'?'a':'g')}<\/div>`).join('')}<\/div><\/div>
-<div class="grid g4" style="margin-bottom:16px">${kpi('Visits today',''+today.length,'6 this week')}${kpi('Active members','37','Of 40 homes')}${kpi('Avg rating','4.9★','Last 30 days')}<div class="card kpi ${rc?'bad':''}"><span>Re-clean requests<\/span><b>${rc?rc:'0 ✓'}<\/b><small>${rc?'Due within 24 hrs':'All clear'}<\/small><\/div><\/div>
-<div class="grid g2" style="align-items:start">${checklist()}
-<div class="card"><h2>Needs you<\/h2>
-${row('Re-clean request','Harper home · kitchen island streaks · 19 hrs left',P('24-hr guarantee','a'))}
-${row('Quote request','Website · 4 bd / 3 ba in Roswell',P('Reply'))}
-${row('Skip request','Morgan home · wants Jan 13 instead',P('Approve','a'))}
-${row('Payment due','Patel home · Zelle by 6 PM Dec 21',P('Remind'))}<\/div><\/div>`},
-
-schedule:()=>{const days=['Mon 14','Tue 15','Wed 16','Thu 17','Fri 18','Sat 19'];const wk={'Tue 15':['Nguyen · 10:00'],'Wed 16':['Harper · 10:00'],'Fri 18':['Carter · 10:00'],'Sat 19':['Bello · 9:30']};
-const run=[...reorder];
-return `${top('Schedule','Visits and supply runs, synced with Google Calendar')}
-<div class="grid g4" style="margin-bottom:16px">${kpi('Booked this week','4','Capacity 12 (2 a day)')}${kpi('Booked this month','9','Goal 15 · hire lead at 15')}${kpi('Open slots this week','8')}${kpi('Google Calendar','Synced','Visits and supply runs, 8 min ago')}<\/div>
-<div class="card scroll"><h2>Week of Dec 14 · Crew A (Lucia + Daniela)<\/h2>
-<div class="week">${days.map(d=>{const v=wk[d]||[];return `<div class="day"><div class="d">${d}<\/div>${v.map(x=>`<div class="e">${x}<\/div>`).join('')}${d==supplyDay&&run.length?`<div class="e sup"><b>Supply run · ${run.length} item${run.length>1?'s':''}<\/b><br>${run.join('<br>')}<\/div>`:''}${v.length<2?`<button class="slot" data-toast="Slot held for a lead">+ Open slot<\/button>`:''}<\/div>`}).join('')}<\/div>
-<div class="sub" style="margin-top:12px">${P('Visit')} ${P('Supply run','a')} Items you mark Reorder in Supplies & car land on the supply-run day. Crew B shows up once you pass 15 visits a month.<\/div><\/div>`},
-
-homes:()=>{const f=['All','Member','First visit','Paused'];return `${top('Homes',homes.length+' homes · tap one for the crew notes')}
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center"><input id="q" type="search" placeholder="Search name, area or plan" style="${inp};max-width:340px;padding:11px 14px;background:var(--card)">
-<div class="seg">${f.map(x=>`<button data-hf="${x}" class="${x==homeFilter?'on':''}">${x=='Member'?'Members':x} <span>${x=='All'?homes.length:homes.filter(h=>h.st==x).length}<\/span><\/button>`).join('')}<\/div><\/div>
-<div class="tiles" id="homeGrid">${homeCards(filtHomes(''))}<\/div>
-${openHome>=0?homeDetail(homes[openHome]):''}`},
-
-quality:()=>`${top('Quality','Every visit checked, rated and photographed')}
-<div class="grid g4" style="margin-bottom:16px">${kpi('Avg rating','4.9★','8 ratings this month')}${kpi('Re-clean rate','11%','1 of 9 visits · goal under 5%')}${kpi('Checklist done','98%','Rooms ticked in Alora Ops')}${kpi('Photo reports sent','8 of 9','Before/after to the client app')}<\/div>
-<div class="grid g2"><div class="card scroll"><h2>Visit reports<\/h2><table class="stack"><thead><tr><th>Visit<\/th><th>Crew<\/th><th>Checklist<\/th><th>Photos<\/th><th>Rating<\/th><\/tr><\/thead><tbody>
-${[['Harper · Dec 2','Lucia + Daniela','100%',14,'5★'],['Nguyen · Dec 1','Lucia + Daniela','96%',12,'5★'],['Carter · Dec 4','Lucia + Andres','100%',16,'5★'],['Bello · Dec 5','Daniela + Andres','94%',0,'4★']].map(r=>`<tr><td><b>${r[0]}<\/b><\/td><td>${r[1]}<\/td><td>${r[2]}<\/td><td>${r[3]||'<span class="pill a">Missing<\/span>'}<\/td><td>${r[4]}<\/td><\/tr>`).join('')}<\/tbody><\/table><\/div>
-<div class="card"><h2>Re-cleans & issues<\/h2>
-${row('Harper home · kitchen island streaks','Requested Dec 12 · go back by Dec 13, 5 PM',P('Open','a'))}
-${row('Bello home · 4★ note','"Missed dust on ceiling fan" · coach the crew',P('Follow up'))}
-${row('Damage log','No damage reported this month',P('Clear','g'))}<\/div><\/div>`,
-
-team:()=>`${top('Team','Crew, availability, pay and the next hire')}
-<div class="grid g2" style="margin-bottom:16px"><div class="card scroll"><h2>Availability this week<\/h2><table><thead><tr><th>Cleaner<\/th>${['M','T','W','T','F','S'].map(d=>`<th>${d}<\/th>`).join('')}<\/tr><\/thead><tbody>
-${[['Lucia',[1,1,1,0,1,1]],['Daniela',[1,1,1,1,1,0]],['Andres (driver)',[1,1,1,1,1,1]]].map(r=>`<tr><td><b>${r[0]}<\/b><\/td>${r[1].map(a=>`<td>${a?'<span class="pill g">✓<\/span>':'<span style="color:var(--mute)">–<\/span>'}<\/td>`).join('')}<\/tr>`).join('')}<\/tbody><\/table>
-<div class="m" style="color:var(--mute);font-size:13.5px;margin-top:10px">Cleaners set this in Alora Ops each week.<\/div><\/div>
-<div class="card"><h2>Crew<\/h2>${row('Lucia','1099 · $25/hr · 14 visits · 42 hrs',P('4.9★ · on time 100%','g'))}${row('Daniela','1099 · $25/hr · 11 visits · 33 hrs',P('4.8★ · on time 91%','g'))}${row('Cleaning lead','W2 · drives the car',P('Not hired','a'))}
-<div class="how">Visits and hours count themselves: every visit on the Schedule lists its crew, and when the visit is marked Finished it adds to each cleaner's visits and hours. Hours × rate becomes payroll in Money, and ratings come from the client app.<\/div><\/div><\/div>
-<div class="grid g2"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Hand-off ladder<\/h2><button class="btn soft" style="min-height:36px;padding:4px 14px" data-act="ladder">${editLadder?'Save':'Edit'}<\/button><\/div><div class="ladder">
-${ladder.map((r,i)=>editLadder?`<div class="rung"><input style="${inp};font-weight:800" data-lad="${i}:0" value="${esc(r[0])}"><textarea rows="2" style="${inp}" data-lad="${i}:1">${esc(r[1])}<\/textarea><\/div>`:`<div class="rung ${i==0?'on':''}"><b>${esc(r[0])}<\/b><div>${esc(r[1])}<\/div><\/div>`).join('')}
-${editLadder?`<button class="slot" data-act="addrung">+ Add step<\/button>`:''}<\/div>
-<div style="margin-top:14px"><div class="m" style="color:var(--mute);font-size:13.5px;margin-bottom:6px">9 of 15 visits this month to the next step<\/div><div class="bar"><i style="width:60%"><\/i><\/div><\/div><\/div>
-<div class="card"><h2>New-hire checklist<\/h2>${['Background check','W-9 (1099) or W-2 paperwork','Shadow 2 visits with Lucia','Room-by-room checklist sign-off','Uniform + Alora Ops code','Products & surfaces training (marble, wood, glass)'].map((t,i)=>`<label class="row"><input type="checkbox" ${i<1?'checked':''} style="width:20px;height:20px"><span class="grow">${t}<\/span><\/label>`).join('')}<\/div><\/div>`,
-
-supplies:()=>{const low=inv.filter(i=>i[1]<i[2]);const month=inv.reduce((t,i)=>t+i[3]*Math.max(1,i[2]-i[1]),0);return `${top('Supplies','What we have, what is low, and when we buy it')}
-<div class="grid g4" style="margin-bottom:16px">${kpi('Items tracked',''+inv.length)}<div class="card kpi ${low.length?'warn':''}"><span>Below par<\/span><b>${low.length}<\/b><small>${low.length?'Tap Reorder to add to the supply run':'All stocked'}<\/small><\/div>${kpi('On next supply run',''+reorder.size,supplyDay)}${kpi('Supplies per visit','$12','Target under $15')}<\/div>
-<div class="card scroll" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">Inventory<\/h2><label style="display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px">Supply run on<select id="sday" style="${inp};width:auto">${['Mon 14','Tue 15','Wed 16','Thu 17','Fri 18','Sat 19'].map(d=>`<option ${d==supplyDay?'selected':''}>${d}<\/option>`).join('')}<\/select><\/label><\/div>
-<table class="stack"><thead><tr><th>Item<\/th><th>On hand<\/th><th>Keep at<\/th><th>Unit cost<\/th><th>Reorder<\/th><th><\/th><\/tr><\/thead><tbody>
-${inv.map((i,n)=>{const on=reorder.has(i[0]);return `<tr><td><b>${esc(i[0])}<\/b>${i[1]<i[2]?' <span class="pill a">Low<\/span>':''}<\/td><td><span class="step"><button data-st="${n}:-1" aria-label="Less">−<\/button><b>${i[1]}<\/b><button data-st="${n}:1" aria-label="More">+<\/button><\/span><\/td><td><span class="step"><button data-par="${n}:-1" aria-label="Lower par">−<\/button><b>${i[2]}<\/b><button data-par="${n}:1" aria-label="Raise par">+<\/button><\/span><\/td><td>$${i[3]}<\/td><td><button class="btn ${on?'':'soft'}" style="min-height:36px;padding:4px 12px" data-re="${esc(i[0])}">${on?'✓ '+supplyDay:'Reorder'}<\/button><\/td><td><button class="x" data-delinv="${n}" aria-label="Remove item">×<\/button><\/td><\/tr>`}).join('')}<\/tbody><\/table>
-<form id="addinv" class="addrow"><input name="n" placeholder="New item" required style="${inp}"><input name="h" type="number" min="0" placeholder="On hand" style="${inp}"><input name="p" type="number" min="0" placeholder="Keep at" style="${inp}"><input name="c" type="number" min="0" placeholder="Unit $" style="${inp}"><button class="btn">Add item<\/button><\/form><\/div>
-<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Equipment<\/h2><button class="btn soft" style="min-height:36px;padding:4px 14px" data-act="equip">${editEquip?'Save':'Edit'}<\/button><\/div>
-${equip.map((e,i)=>editEquip?`<div class="addrow" style="margin:6px 0"><input style="${inp}" data-eq="${i}:0" value="${esc(e[0])}"><input style="${inp}" data-eq="${i}:1" value="${esc(e[1])}"><select style="${inp}" data-eq="${i}:2">${['OK','Due'].map(o=>`<option ${o==e[2]?'selected':''}>${o}<\/option>`).join('')}<\/select><button class="x" data-deleq="${i}" aria-label="Remove">×<\/button><\/div>`:row(esc(e[0]),esc(e[1]),P(e[2],e[2]=='OK'?'g':'a'))).join('')}
-${editEquip?`<button class="slot" style="width:100%;margin-top:6px" data-act="addeq">+ Add equipment<\/button>`:''}<\/div>`},
-
-bookings:()=>`${top('Bookings','December · quote it, book it, turn it into a member')}
-<div class="grid g2" style="margin-bottom:16px"><div class="card"><h2>Quote calculator<\/h2>
-<div class="form"><label>Plan<select id="qp">${Object.keys(prices).map(p=>`<option ${p=='Monthly'?'selected':''}>${p}<\/option>`).join('')}<\/select><\/label>
-<label>Bedrooms<input id="qb" type="number" min="1" max="8" value="4"><\/label><label>Full baths<input id="qf" type="number" min="1" max="8" value="3"><\/label><label>Half baths<input id="qh" type="number" min="0" max="4" value="1"><\/label><\/div>
-<div class="quote"><div><span>Price<\/span><b id="qprice">$<\/b><\/div><div><span>Est. time (2 cleaners)<\/span><b id="qhrs"><\/b><\/div><div><span>Est. profit<\/span><b id="qprof"><\/b><\/div><\/div>
-<button class="btn" style="margin-top:12px" data-toast="Quote text copied for the lead">Copy quote text<\/button><\/div>
-<div class="card"><h2>Pipeline · December<\/h2>${[['New leads','7'],['Quoted','5'],['First visit booked','3'],['Became member','1']].map((s,i)=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-weight:600"><span>${s[0]}<\/span><span>${s[1]}<\/span><\/div><div class="bar"><i style="width:${[100,71,43,14][i]}%;background:var(--blue)"><\/i><\/div><\/div>`).join('')}
-<div class="m" style="color:var(--mute);font-size:13.5px;margin-bottom:8px">Instagram 4 · Referral 2 · Google 1 · Goal: 3 new members<\/div>
-<h2 style="margin-top:14px">Follow up<\/h2>${row('Patel home','Deep Reset Dec 22 · offer Monthly at $339',P('Dec 23'))}${row('Kim home','Deep Reset Nov 30 · no reply yet',P('2nd touch','a'))}<\/div><\/div>`,
-
-money:()=>{const np=970;return `${top('Money','December · connects to a Google Sheet later')}
-<div class="grid g5" style="margin-bottom:16px">${kpi('Revenue','$2,610','Goal $4,350')}<div class="card kpi ${np>=0?'good':'bad'}"><span>Net profit<\/span><b>${np<0?'−':''}$${Math.abs(np).toLocaleString()}<\/b><small>${np>=0?'In the green':'Losing money'}<\/small><\/div>${kpi('MRR','$1,706','Recurring from memberships')}${kpi('Profit margin','37%','Healthy: 25–40%')}${kpi('Profit per visit','$180','Floor $120')}<\/div>
-<div class="grid g2"><div class="card"><h2>Revenue vs costs · last 6 months<\/h2>${[['Jul',1450,980],['Aug',1820,1150],['Sep',1600,1060],['Oct',2240,1390],['Nov',2380,1450],['Dec',2610,1640]].map(r=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><b>${r[0]}<\/b><span style="color:var(--mute)">$${r[1].toLocaleString()} in · $${r[2].toLocaleString()} out<\/span><\/div><div class="bar" style="margin-top:4px"><i style="width:${r[1]/30}%;background:var(--blue)"><\/i><\/div><div class="bar" style="margin-top:3px;height:6px"><i style="width:${r[2]/30}%;background:var(--amber)"><\/i><\/div><\/div>`).join('')}<div class="sub">${P('Revenue')} ${P('Costs','a')}<\/div><\/div>
-<div class="card"><h2>Cash<\/h2>${row('Collected this month','$2,080',P('80%','g'))}${row('Unpaid','Patel home · $530 Zelle due Dec 21',P('Open','a'))}${row('Payroll due','Friday Dec 18 · from crew hours',P('$675','a'))}${row('Biggest costs','Cleaner pay $650 · car $450 · insurance $250')}<\/div><\/div>`},
-
-apps:()=>`${top('Apps','What Alora runs on and what the hub pulls from each')}
-<div class="card" style="margin-bottom:16px"><h2>Connected apps<\/h2>
-${[['Client app','Ratings, touch-ups, messages, visit status','https://app-gjqh.vercel.app','#2f7bec','C'],['Admin','Homes, focus areas, visit day','https://app-gjqh.vercel.app/admin','#1f63c9','A'],['Alora Ops','Your daily checklist, now shown on Today. Same tasks, synced to its database','https://sopps-hbje.vercel.app','#5c9cf5','O'],['Zenbooker','New bookings and card payments','','#6b7f8c','Z'],['Google Calendar','Visits and supply runs','','#3a9a6a','G'],['Google Sheet','Money tab numbers','','#3a9a6a','S'],['alorateam.com','Website and quote requests','https://alorateam.com','#15233a','W']].map(a=>`<div class="row"><div class="ic sm" style="background:${a[3]}">${a[4]}<\/div><div class="grow"><div class="t">${a[0]}<\/div><div class="m">${a[1]}<\/div><\/div>${a[2]?`<a class="pill g" href="${a[2]}" target="_blank" rel="noopener" style="text-decoration:none">Open<\/a>`:P('Connect','a')}<\/div>`).join('')}<\/div>
-<div class="card"><h2>Autopilot<\/h2>${row('Confirm tomorrow\'s visits','Text + Zelle reminder at 5 PM',P('On','g'))}${row('Review ask after 5★','Sends the Google review link',P('On','g'))}${row('Membership offer after Deep Reset','Next day, with the member price',P('On','g'))}${row('Rebook nudge','Paused members after 14 days',P('Off','a'))}<\/div>`,
-
-playbook:()=>`${top('Playbook','How an Alora visit is done, so a lead can run it without you')}
-<div class="grid g2"><div class="card"><h2>Room-by-room checklist<\/h2>
-${[['Kitchen','Counters, backsplash, appliance fronts, sink polished, stovetop, cabinet fronts, floor edges'],['Baths','Shower glass, tile + grout spot-clean, toilet inside/out, mirrors, fixtures polished'],['Bedrooms','Dust high to low, beds made, baseboards, under-bed reach, mirrors'],['Living areas','Dust surfaces, light fixtures, cushions fluffed, glass, floors'],['Finish','Floors vacuumed + mopped, trash out, scent, final walk with photos']].map(r=>row(r[0],r[1])).join('')}<\/div>
-<div class="card scroll"><h2>Prices<\/h2><table><thead><tr><th>Plan<\/th><th>Base<\/th><th>+ Bed<\/th><th>+ Bath<\/th><th>+ Half<\/th><\/tr><\/thead><tbody>
-${Object.entries(prices).map(([k,r])=>`<tr><td><b>${k}<\/b><\/td><td>$${r[0]}<\/td><td>$${r[1]}<\/td><td>$${r[2]}<\/td><td>$${r[3]}<\/td><\/tr>`).join('')}<\/tbody><\/table>
-<div class="m" style="color:var(--mute);font-size:13.5px;margin-top:10px">Members pay the recurring price from the first visit. Early cancel pays the difference to one-time.<\/div><\/div>
-<div class="card"><h2>Policies<\/h2>${row('Payments','Memberships by card only. One-time by card or Zelle, paid by 6 PM the day before.')}${row('Guarantee','Re-clean within 24 hours if anything was missed.')}${row('Services','Deep cleans only. Dishes and organizing yes; no laundry or offices.')}${row('Photos','OK for marketing with no personal items or identifying details.')}<\/div>
-<div class="card"><h2>Visit-day steps<\/h2>${['Load car: supplies, uniforms, shoe covers','Tap On the way in the app','Arrive, walk the home, confirm focus','Deep clean + focus areas','Before/after photos (no personal items)','Final walk, tap Finished: next visit auto-created'].map((s,i)=>`<div class="row"><span class="pill">${i+1}<\/span><span class="grow">${s}<\/span><\/div>`).join('')}<\/div><\/div>`};
-
-function checklist(){const d=opsDay,key=dk(d),comp=OPS.completions[key]||{},W=wkey(d),M=mkey(d);
-let total=0,done=0;OPS.dailyEngines.forEach(e=>e.tasks.forEach(t=>{total++;if(comp[t.id])done++}));
-if(isSat(d))OPS.weeklyTasks.forEach(t=>{total++;if(OPS.completions[W+'-'+t.id])done++});if(is30(d))OPS.monthlyTasks.forEach(t=>{total++;if(OPS.completions[M+'-'+t.id])done++});
-const pct=total?Math.round(done/total*100):0;let streak=0;const sd=new Date();while(streak<365){const c=OPS.completions[dk(sd)]||{};const n=OPS.dailyEngines.flatMap(e=>e.tasks).filter(t=>c[t.id]).length;if(!n&&dk(sd)!==dk(new Date()))break;if(n)streak++;sd.setDate(sd.getDate()-1)}
-const mon=new Date(d);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const grp=(list,k,color)=>{const g={};list.forEach(t=>(g[t.engine]=g[t.engine]||[]).push(t));return Object.entries(g).map(([e,ts])=>eng({title:e,color,tasks:ts.map(t=>({id:t.id,text:t.title}))},id=>OPS.completions[k+'-'+id],id=>'P:'+k+'-'+id)).join('')};
-const eng=(e,isDone,ref)=>{const n=e.tasks.filter(t=>isDone(t.id)).length;return `<div class="eng"><div class="eh"><i style="background:${e.color}"><\/i><b style="color:${e.color}">${esc(e.title)}<\/b><span>${n}/${e.tasks.length}<\/span><div class="mp"><u style="width:${e.tasks.length?n/e.tasks.length*100:0}%;background:${e.color}"><\/u><\/div><\/div>${e.tasks.map(t=>`<button class="task ${isDone(t.id)?'on':''}" data-ck="${ref(t.id)}"><em><\/em><span>${esc(t.text)}<\/span>${t.tag?`<small>${esc(t.tag)}<\/small>`:''}<\/button>`).join('')}<\/div>`};
-if(opsEdit)return `<div class="card"><div class="ckh"><h2 style="margin:0">Daily checklist · edit<\/h2><button class="btn" style="min-height:36px;padding:4px 14px" data-act="opsedit">Done<\/button><\/div>
-${OPS.dailyEngines.map((e,ei)=>`<div class="eng"><div class="eh"><i style="background:${e.color}"><\/i><b style="color:${e.color}">${esc(e.title)}<\/b><\/div>${e.tasks.map((t,ti)=>`<div class="erow"><input style="${inp}" data-ot="d:${ei}:${ti}" value="${esc(t.text)}"><button class="x" data-od="d:${ei}:${ti}" aria-label="Delete">×<\/button><\/div>`).join('')}<button class="slot" style="width:100%" data-oa="d:${ei}">+ Add task<\/button><\/div>`).join('')}
-<div class="eng"><div class="eh"><i style="background:#5DBF9A"><\/i><b style="color:#5DBF9A">Weekly · every Saturday<\/b><\/div>${OPS.weeklyTasks.map((t,i)=>`<div class="erow"><input style="${inp}" data-ot="w:${i}" value="${esc(t.title)}"><button class="x" data-od="w:${i}" aria-label="Delete">×<\/button><\/div>`).join('')}<button class="slot" style="width:100%" data-oa="w">+ Add weekly task<\/button><\/div>
-<div class="eng"><div class="eh"><i style="background:#9B8FE0"><\/i><b style="color:#9B8FE0">Monthly · every 30th<\/b><\/div>${OPS.monthlyTasks.map((t,i)=>`<div class="erow"><input style="${inp}" data-ot="m:${i}" value="${esc(t.title)}"><button class="x" data-od="m:${i}" aria-label="Delete">×<\/button><\/div>`).join('')}<button class="slot" style="width:100%" data-oa="m">+ Add monthly task<\/button><\/div><\/div>`;
-return `<div class="card"><div class="ckh"><div class="ring" style="--p:${pct}"><span>${pct}%<\/span><\/div><div class="grow"><div style="font-weight:700;font-size:17px">${done} / ${total} tasks done<\/div><div class="m" style="color:var(--mute);font-size:13.5px">${['Keep pushing — let\'s go','Building the habit','More than halfway','Almost there','Perfect day'][pct===100?4:pct>=75?3:pct>=50?2:pct>=25?1:0]}<\/div><\/div><span class="pill a">🔥 ${streak} day${streak!=1?'s':''}<\/span><button class="btn soft" style="min-height:36px;padding:4px 14px" data-act="opsedit">Edit<\/button><\/div>
-<div class="strip">${[0,1,2,3,4,5,6].map(i=>{const x=new Date(mon);x.setDate(mon.getDate()+i);return `<button class="${dk(x)==key?'on':''}" data-od2="${dk(x)}">${DN[x.getDay()]}<b>${x.getDate()}<\/b>${isSat(x)?'<i>W<\/i>':is30(x)?'<i>M<\/i>':''}<\/button>`}).join('')}<\/div>
-${OPS.dailyEngines.map(e=>eng(e,id=>comp[id],id=>'D:'+key+':'+id)).join('')}
-${isSat(d)?`<div class="pdiv">Weekly tasks<\/div>`+grp(OPS.weeklyTasks,W,'#5DBF9A'):''}${is30(d)?`<div class="pdiv">Monthly tasks<\/div>`+grp(OPS.monthlyTasks,M,'#9B8FE0'):''}
-${!isSat(d)&&!is30(d)?`<div class="m" style="color:var(--mute);font-size:13px;margin-top:10px">Weekly tasks show on Saturdays (W), monthly on the 30th (M).<\/div>`:''}<\/div>`}
-function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function filtHomes(t){return homes.map((h,i)=>[h,i]).filter(([h])=>(homeFilter=='All'||h.st==homeFilter)&&(!t||(h.n+h.a+h.plan).toLowerCase().includes(t)))}
-function homeCards(list){return list.map(([h,i])=>`<button class="tile ${h.st=='Paused'?'dim':''}" data-home="${i}"><b>${h.n}<\/b><span>${h.a}<\/span><span class="tl"><em class="${h.st=='First visit'?'a':h.st=='Paused'?'p':''}">${h.st=='Member'?h.plan:h.st}<\/em><i>${h.next}<\/i><\/span><\/button>`).join('')||'<div class="m" style="color:var(--mute)">No homes match.<\/div>'}
-function homeDetail(h){return `<div class="drawer" role="dialog" aria-label="${h.n}"><div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-weight:800;font-size:22px">${h.n}<\/div><div class="m" style="color:var(--mute)">${h.a} · ${h.size}<\/div><\/div><button class="x" data-home="-1" aria-label="Close">×<\/button><\/div>
-<div class="facts" style="margin:12px 0"><span>Plan<\/span><b>${h.plan} · $${h.price}<\/b><span>Status<\/span><b>${h.st}<\/b><span>Next<\/span><b>${h.next}<\/b><span>Entry<\/span><b>${h.entry}<\/b><span>Pets<\/span><b>${h.pets}<\/b><span>Parking<\/span><b>${h.park}<\/b><\/div>
-<div class="note" style="margin-bottom:12px">${h.notes}<\/div><button class="btn soft" data-toast="Opens ${h.n}'s client app">Open client app<\/button><\/div><\/div>`}
-function quote(){const p=prices[document.getElementById('qp').value],b=+document.getElementById('qb').value||0,f=+document.getElementById('qf').value||0,h=+document.getElementById('qh').value||0;
-const price=p[0]+p[1]*b+p[2]*f+p[3]*h;const deep=document.getElementById('qp').value=='Deep Reset';const hrs=Math.round(((deep?2.2:1.4)+.25*b+.3*f+.15*h)*2)/2;const prof=price-2*25*hrs-12;
-document.getElementById('qprice').textContent='$'+price;document.getElementById('qhrs').textContent=hrs+' hrs';const el=document.getElementById('qprof');el.textContent='$'+Math.round(prof);el.style.color=prof>=120?'var(--sage)':'var(--amber)'}
-
-const show=()=>{let k=location.hash.slice(1);if(!V[k])k='today';view.innerHTML=V[k]();if(k=='bookings')quote();if(k!='homes')openHome=-1;for(const b of nav.querySelectorAll('button'))b.dataset.t==k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');};
-nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.t;window.scrollTo(0,0)}});
-view.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-if(d.re){reorder.has(d.re)?reorder.delete(d.re):reorder.add(d.re);saveAll();show();toast(reorder.has(d.re)?d.re+' added to the '+supplyDay+' supply run':d.re+' removed from the supply run');return}
-if(d.st||d.par){const[n,v]=(d.st||d.par).split(':').map(Number);const k=d.st?1:2;inv[n][k]=Math.max(0,inv[n][k]+v);saveAll();show();return}
-if(d.delinv){const n=+d.delinv;reorder.delete(inv[n][0]);inv.splice(n,1);saveAll();show();return}
-if(d.deleq){equip.splice(+d.deleq,1);saveAll();show();return}
-if(d.home){openHome=+d.home;show();return}
-if(d.hf){homeFilter=d.hf;openHome=-1;show();return}
-if(d.act=='ladder'){editLadder=!editLadder;if(!editLadder){ladder=ladder.filter(r=>r[0].trim()||r[1].trim());saveAll();toast('Ladder saved')}show();return}
-if(d.act=='addrung'){ladder.push(['',''] );show();return}
-if(d.act=='equip'){editEquip=!editEquip;if(!editEquip){equip=equip.filter(r=>r[0].trim());saveAll();toast('Equipment saved')}show();return}
-if(d.act=='addeq'){equip.push(['','','OK']);show();return}
-if(d.ck){if(d.ck[0]=='D'){const[,k,id]=d.ck.split(':');(OPS.completions[k]=OPS.completions[k]||{})[id]=!OPS.completions[k][id]}else{const k=d.ck.slice(2);OPS.completions[k]=!OPS.completions[k]}saveOps();show();return}
-if(d.od2){const[y,m,dd]=d.od2.split('-').map(Number);opsDay=new Date(y,m-1,dd);show();return}
-if(d.act=='opsedit'){opsEdit=!opsEdit;saveOps();show();return}
-if(d.od){const p=d.od.split(':').map((v,i)=>i?+v:v);if(p[0]=='d')OPS.dailyEngines[p[1]].tasks.splice(p[2],1);else(p[0]=='w'?OPS.weeklyTasks:OPS.monthlyTasks).splice(p[1],1);saveOps();show();return}
-if(d.oa){const p=d.oa.split(':');if(p[0]=='d')OPS.dailyEngines[+p[1]].tasks.push({id:'t'+Date.now(),text:'New task'});else(p[0]=='w'?OPS.weeklyTasks:OPS.monthlyTasks).push({id:p[0]+Date.now(),engine:p[0]=='w'?'Weekly':'Monthly',title:'New task'});saveOps();show();return}
-if(d.toast)toast(d.toast)});
-view.addEventListener('submit',e=>{if(e.target.id=='addinv'){e.preventDefault();const f=new FormData(e.target);inv.push([f.get('n'),+f.get('h')||0,+f.get('p')||1,+f.get('c')||0]);saveAll();show();toast('Item added')}});
-view.addEventListener('change',e=>{if(e.target.dataset.eq){const[i,k]=e.target.dataset.eq.split(':').map(Number);equip[i][k]=e.target.value}if(e.target.id=='sday'){supplyDay=e.target.value;saveAll();show();toast('Supply run moved to '+supplyDay)}});
-view.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(t.id=='q'){document.getElementById('homeGrid').innerHTML=homeCards(filtHomes(t.value.toLowerCase()))}else if(/^q[pbfh]$/.test(t.id))quote();
-else if(d.ot){const p=d.ot.split(':');if(p[0]=='d')OPS.dailyEngines[+p[1]].tasks[+p[2]].text=t.value;else(p[0]=='w'?OPS.weeklyTasks:OPS.monthlyTasks)[+p[1]].title=t.value;saveOps()}
-else if(d.lad){const[i,k]=d.lad.split(':').map(Number);ladder[i][k]=t.value}else if(d.eq){const[i,k]=d.eq.split(':').map(Number);equip[i][k]=t.value}});
-addEventListener('hashchange',show);show();
-}
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -321,8 +145,7 @@ const{data:{user}}=await hub.auth.getUser();
 const{data:adm}=await hub.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();
 if(!adm){$('boot').hidden=true;$('login').hidden=false;$('lerr').textContent='This account is not an Alora admin.';await hub.auth.signOut();return}
 $('boot').hidden=true;if(started)return;started=true;
-const sc=document.createElement('script');sc.textContent=$('appsrc').textContent.replace(/<\\\//g,'</');document.body.appendChild(sc);
-$('signout').onclick=async()=>{await hub.auth.signOut();location.reload()}}
+window.db=hub;const sc=document.createElement('script');sc.src='app.js?v='+Date.now();sc.onerror=()=>{$('boot').hidden=false;$('boot').textContent='Could not load the hub. Refresh the page.'};document.body.appendChild(sc)}
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lb').disabled=true;$('lerr').textContent='';const{error}=await hub.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});$('lb').disabled=false;if(error){$('lerr').textContent=error.message;return}gate()});
 hub.auth.getSession().then(({data})=>{if(data.session)gate();else{$('boot').hidden=true;$('login').hidden=false}});
 }
