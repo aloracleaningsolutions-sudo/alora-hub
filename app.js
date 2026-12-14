@@ -44,7 +44,7 @@ let D = { customers: [], visits: [], areas: [], msgs: [], touchups: [], requests
 const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
 async function loadAll() {
   const since = iso(addDays(new Date(), -200));
-  const [customers, visits, areas, msgs, touchups, requests, team, ct, settings, photos, zbl] = await Promise.all([
+  const [customers, visits, areas, msgs, touchups, requests, team, ct, settings, photos, zbl, recurring] = await Promise.all([
     q(db.from('customers').select('*').order('created_at')),
     q(db.from('visits').select('*').gte('scheduled_date', since).order('scheduled_date')),
     q(db.from('care_areas').select('*').order('sort')),
@@ -55,9 +55,10 @@ async function loadAll() {
     q(db.from('customer_team').select('*')),
     q(db.from('app_settings').select('*').eq('id', 1).maybeSingle()),
     q(db.from('visit_photos').select('id,visit_id,customer_id,url,path').gte('created_at', since + 'T00:00:00')),
-    q(db.from('zenbooker_events').select('received_at').order('id', { ascending: false }).limit(1)).catch(() => [])
+    q(db.from('zenbooker_events').select('received_at').order('id', { ascending: false }).limit(1)).catch(() => []),
+    q(db.from('zenbooker_recurring').select('*')).catch(() => [])
   ]);
-  D = { customers, visits, areas, msgs, touchups, requests, team, ct, settings: settings || {}, photos, zbLast: (zbl[0] || {}).received_at };
+  D = { customers, visits, areas, msgs, touchups, requests, team, ct, settings: settings || {}, photos, zbLast: (zbl[0] || {}).received_at, recurring };
 }
 const cust = id => D.customers.find(c => c.id === id) || {};
 const homeName = c => c.home_name || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Home';
@@ -67,6 +68,36 @@ const areaNames = ids => (ids || []).map(id => (D.areas.find(a => a.id === id) |
 const focusOf = v => { const a = areaNames(v.priorities); return a.length ? 'Deep clean + ' + a.join(', ') : (v.client_request ? 'Deep clean · ' + v.client_request : 'Full deep clean'); };
 const finished = () => D.visits.filter(v => v.status === 'finished');
 const upcoming = () => D.visits.filter(v => OPEN.includes(v.status)).sort((a, b) => (a.scheduled_date + (a.window_label || '')).localeCompare(b.scheduled_date + (b.window_label || '')));
+// ----- planned visits from Zenbooker recurring bookings (Zenbooker only creates the next job or two) -----
+const WD = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+function occurrences(r, fromIso, toIso) {
+  if (!r.rrule || !r.recur_from) return [];
+  const rule = Object.fromEntries(String(r.rrule).replace(/^RRULE:/i, '').split(';').map(x => x.split('=')));
+  const start = new Date(r.recur_from); const s0 = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const n = Math.max(1, +rule.INTERVAL || 1); const out = []; const until = pdate(toIso); const from = pdate(fromIso);
+  const time = start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  if ((rule.FREQ || '').toUpperCase() === 'WEEKLY') {
+    const days = (rule.BYDAY ? rule.BYDAY.split(',') : [Object.keys(WD).find(k => WD[k] === s0.getDay())]).map(x => WD[x.slice(-2)]);
+    const mon0 = addDays(s0, -((s0.getDay() + 6) % 7));
+    for (let d = new Date(s0); d <= until; d = addDays(d, 1)) { const wk = Math.round((addDays(d, -((d.getDay() + 6) % 7)) - mon0) / 6048e5); if (wk % n === 0 && days.includes(d.getDay()) && d >= from) out.push([iso(d), time]); }
+  } else if ((rule.FREQ || '').toUpperCase() === 'MONTHLY') {
+    const day = +(rule.BYMONTHDAY || s0.getDate());
+    for (let m = 0; m < 48; m += n) { const y = s0.getFullYear(), mo = s0.getMonth() + m; const last = new Date(y, mo + 1, 0).getDate(); const d = new Date(y, mo, Math.min(day, last)); if (d > until) break; if (d >= s0 && d >= from) out.push([iso(d), time]); }
+  }
+  return out;
+}
+function planned() {
+  const T = TODAY(), end = iso(addDays(new Date(), 120)), outv = [];
+  for (const r of (D.recurring || [])) { if (/cancel/i.test(r.status || '')) continue;
+    const c = D.customers.find(x => x.zenbooker_customer_id && x.zenbooker_customer_id === r.customer_zb_id);
+    const real = c ? D.visits.filter(v => v.customer_id === c.id && !DEAD.includes(v.status)).map(v => pdate(v.scheduled_date)) : [];
+    for (const [d, t] of occurrences(r, T, end)) { const dd = pdate(d); if (real.some(x => Math.abs(x - dd) < 3.5 * 864e5)) continue;
+      outv.push({ id: 'p_' + r.id + '_' + d, planned: true, rid: r.id, customer_id: c ? c.id : null, _name: c ? null : (r.customer_name ? r.customer_name.replace(/\b\w/g, m => m.toUpperCase()).replace(/\B\w+/g, m => m.toLowerCase()) + ' (new)' : 'New client'), scheduled_date: d, window_label: t, status: 'scheduled', team_ids: [], priorities: [], summary: r.summary }); }
+  }
+  return outv;
+}
+const ahead = () => upcoming().concat(planned()).sort((a, b) => (a.scheduled_date + (a.window_label || '')).localeCompare(b.scheduled_date + (b.window_label || '')));
+const vName = v => v._name || homeName(cust(v.customer_id));
 const planLabel = c => c.cadence_days ? (c.cadence_days <= 7 ? 'Weekly' : c.cadence_days <= 14 ? 'Biweekly' : 'Monthly') : (c.plan_name || 'Plan');
 
 // ---------- shell ----------
@@ -126,7 +157,7 @@ const V = {};
 V.today = () => {
   const T = TODAY();
   const todays = D.visits.filter(v => v.scheduled_date === T && !DEAD.includes(v.status));
-  const next = upcoming().filter(v => v.scheduled_date > T).slice(0, 10);
+  const next = ahead().filter(v => v.scheduled_date > T).slice(0, 10);
   const weekEnd = iso(addDays(new Date(), 7 - ((new Date().getDay() + 6) % 7)));
   const thisWeek = D.visits.filter(v => v.scheduled_date >= T && v.scheduled_date < weekEnd && !DEAD.includes(v.status)).length;
   const active = D.customers.filter(c => c.status === 'active').length;
@@ -143,7 +174,7 @@ V.today = () => {
   <div class="k" style="margin-top:4px">${esc([c.entry_notes ? 'Entry: ' + c.entry_notes : '', c.pets ? 'Pets: ' + c.pets : ''].filter(Boolean).join(' · ') || c.address || '')}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${v.status === 'finished' ? '<span class="pill" style="background:#fff;color:#1d8a52">✓ Finished</span>' : s ? `<button class="btn wbtn" data-vstep="${v.id}:${s[0]}">${s[1]}</button>` : ''}<button class="btn wbtn ghost" data-visit="${v.id}">Open visit</button></div></div>`; }).join('')
   : `<div class="visit"><div style="font-weight:800;font-size:22px">No visits today</div><div class="k">${next[0] ? 'Next: ' + esc(homeName(cust(next[0].customer_id))) + ' · ' + fmtDay(next[0].scheduled_date) : 'Nothing scheduled yet'}</div><button class="btn wbtn" style="margin-top:10px" data-newvisit="${T}">+ Add a visit</button></div>`}</div>
-  <div class="list10"><div style="font-weight:700;margin-bottom:6px">${next.length > 1 ? 'Next ' + next.length + ' visits' : 'Next visit'}</div>${next.length ? next.map(v => { const c = cust(v.customer_id); return `<button class="v" data-visit="${v.id}"><span class="when"><b>${fmtDay(v.scheduled_date)}</b>${esc(v.window_label || '')}</span><span class="grow"><b>${esc(homeName(c))}</b><span>${esc(town(c))} · ${esc(teamNames(v.team_ids))}</span></span>${P(planLabel(c), 'g')}</button>`; }).join('') : '<div style="color:#6b7a90;padding:8px 0">No upcoming visits. Add one from Schedule.</div>'}</div></div>
+  <div class="list10"><div style="font-weight:700;margin-bottom:6px">${next.length > 1 ? 'Next ' + next.length + ' visits' : 'Next visit'}</div>${next.length ? next.map(v => { const c = cust(v.customer_id); return `<button class="v" ${v.planned ? `data-planned="${esc(v.summary || '')}"` : `data-visit="${v.id}"`}><span class="when"><b>${fmtDay(v.scheduled_date)}</b>${esc(v.window_label || '')}</span><span class="grow"><b>${esc(vName(v))}</b><span>${v.planned ? 'Planned · ' + esc(v.summary || 'recurring') : esc(town(c)) + ' · ' + esc(teamNames(v.team_ids))}</span></span>${v.planned ? P('Planned', 'a') : P(planLabel(c), 'g')}</button>`; }).join('') : '<div style="color:#6b7a90;padding:8px 0">No upcoming visits. Add one from Schedule.</div>'}</div></div>
   <div class="grid g4" style="margin-bottom:16px">${kpi('Visits today', '' + todays.length, thisWeek + ' this week')}${kpi('Active members', '' + active, 'Of ' + D.customers.length + ' homes')}${kpi('Avg rating', avg === '—' ? '—' : avg + '★', rated.length + ' ratings')}<div class="card kpi ${rc ? 'bad' : ''}"><span>Re-clean requests</span><b>${rc ? rc : '0 ✓'}</b><small style="${rc ? '' : 'color:var(--ink)'}">${rc ? 'Fix within 24 hrs' : 'All clear'}</small></div></div>
   <div class="grid g2" style="align-items:start">${checklist()}${needsYou()}</div>`;
 };
@@ -161,15 +192,15 @@ function needsYou() {
 let weekStart = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
 V.schedule = () => {
   const ws = pdate(weekStart), days = [...Array(7)].map((_, i) => iso(addDays(ws, i)));
-  const inWeek = D.visits.filter(v => v.scheduled_date >= days[0] && v.scheduled_date <= days[6] && !DEAD.includes(v.status));
+  const inWeek = D.visits.filter(v => v.scheduled_date >= days[0] && v.scheduled_date <= days[6] && !DEAD.includes(v.status)).concat(planned().filter(v => v.scheduled_date >= days[0] && v.scheduled_date <= days[6]));
   const m = monthKey(TODAY()); const monthCount = D.visits.filter(v => monthKey(v.scheduled_date) === m && !DEAD.includes(v.status)).length;
   const doneMonth = D.visits.filter(v => monthKey(v.scheduled_date) === m && v.status === 'finished').length;
   const run = [...reorder];
   return `${top('Schedule', 'Live from Zenbooker · ' + (D.zbLast ? 'last update ' + new Date(D.zbLast).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'waiting for the first update'), `<button class="btn" data-newvisit="${TODAY()}">+ Add visit</button>`)}
   <div class="grid g4" style="margin-bottom:16px">${kpi('Visits this week', '' + inWeek.length, 'Capacity 12 (2 a day)')}${kpi('Booked this month', '' + monthCount, 'Hire a lead at 15')}${kpi('Finished this month', '' + doneMonth)}${kpi('Supply run', run.length ? run.length + ' item' + (run.length > 1 ? 's' : '') : 'None', run.length ? fmtDay(supplyDay) : 'Tap Reorder in Supplies')}</div>
   <div class="card scroll"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Week of ${pdate(days[0]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</h2><div style="display:flex;gap:6px"><button class="btn soft" style="${sbtn}" data-wk="-7" aria-label="Previous week">‹</button><button class="btn soft" style="${sbtn}" data-wk="0">This week</button><button class="btn soft" style="${sbtn}" data-wk="7" aria-label="Next week">›</button></div></div>
-  <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${v.zenbooker_job_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
-  <div class="sub" style="margin-top:12px">${P('Visit')} ${P('Finished', 'g')} ${P('Supply run', 'a')} Tap a visit to change its date, crew or status. Customers see changes in their app.</div></div>`;
+  <div class="week">${days.map(d => { const vs = inWeek.filter(v => v.scheduled_date === d); return `<div class="day ${d === TODAY() ? 'is-today' : ''}"><div class="d">${pdate(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}</div>${vs.map(v => v.planned ? `<button class="e plan" data-planned="${esc(v.summary || '')}">${esc(vName(v))}<small>${esc(v.window_label || '')} · planned</small></button>` : `<button class="e ${v.status === 'finished' ? 'fin' : ''}" data-visit="${v.id}">${v.zenbooker_job_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(cust(v.customer_id)))}<small>${esc(v.window_label || '')}${v.status === 'finished' ? ' · ✓' : ''}</small></button>`).join('')}${d === supplyDay && run.length ? `<button class="e sup" data-t2="supplies"><b>Supply run · ${run.length}</b><br>${run.map(esc).join('<br>')}</button>` : ''}<button class="slot" data-newvisit="${d}">+ Visit</button></div>`; }).join('')}</div>
+  <div class="sub" style="margin-top:12px">${P('Visit')} ${P('Finished', 'g')} ${P('Planned', 'a')} ${P('Supply run', 'a')} Planned visits come from Zenbooker recurring bookings and turn into real visits when Zenbooker creates the job. Tap a visit to change its date, crew or status. Customers see changes in their app.</div></div>`;
 };
 
 // ----- Homes -----
@@ -183,7 +214,7 @@ V.homes = () => {
 };
 function homeTiles(t) {
   const list = D.customers.filter(c => (homeFilter === 'all' || c.status === homeFilter) && (!t || (homeName(c) + ' ' + (c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.address || '') + ' ' + (c.plan_name || '')).toLowerCase().includes(t)));
-  return list.map(c => { const nv = upcoming().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b>${c.zenbooker_customer_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
+  return list.map(c => { const nv = ahead().find(v => v.customer_id === c.id); return `<button class="tile ${c.status !== 'active' ? 'dim' : ''}" data-home="${c.id}"><b>${c.zenbooker_customer_id ? '<i class="zbdot" title="From Zenbooker"></i>' : ''}${esc(homeName(c))}</b><span>${esc(town(c))}</span><span class="tl"><em class="${c.status === 'paused' ? 'a' : c.status === 'cancelled' ? 'p' : ''}">${c.status === 'active' ? esc(planLabel(c)) : esc(c.status)}</em><i>${nv ? fmtDay(nv.scheduled_date) : '—'}</i></span></button>`; }).join('') || empty(D.customers.length ? 'No homes match.' : 'No homes yet. Tap + New client.');
 }
 const CF = [['first_name', 'First name'], ['last_name', 'Last name'], ['home_name', 'Home name'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email'], ['address', 'Address'],
   ['status', 'Membership status', 'select', MSTAT], ['plan_name', 'Plan name'], ['cadence_days', 'Every how many days', 'number'], ['price', 'Price per visit ($)', 'number'], ['default_window', 'Arrival window'],
@@ -374,6 +405,7 @@ async function compress(file) {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-visit],a'); if (!t || !(view.contains(t) || drawerEl.contains(t))) return; const d = t.dataset;
   if (d.t2) { closeDrawer(); location.hash = d.t2; return; }
+  if (t.dataset.planned !== undefined) { toast('Planned from the Zenbooker recurring booking' + (d.planned ? ' (' + d.planned + ')' : '') + '. It becomes a real visit when Zenbooker creates the job.'); return; }
   if (d.home && !d.copy) { e.preventDefault(); openHome(d.home, d.htab || 'details'); return; }
   if (d.htab2) { HX.tab = d.htab2; if (d.htab2 === 'messages') return openHome(HX.c.id, 'messages'); renderHome(); return; }
   if (d.visit) { openVisit(d.visit); return; }
