@@ -163,8 +163,8 @@ function carState() {
 }
 function carCard() {
   const s = carState();
-  if (s.due) return `<div class="carcard due"><div class="grow"><div class="ct">🚗 Car restock & prep is due</div><div class="cm">After ${esc(homeName(cust(s.last.customer_id)))} (${fmtDay(iso(new Date(s.last.finished_at)))})${s.count > 1 ? ` and ${s.count - 1} more cleaning${s.count > 2 ? 's' : ''}` : ''}. Restock supplies, bag dirty microfiber, empty trash, charge the car.</div></div><button class="btn carbtn" data-carready="1">Car is ready ✓</button></div>`;
-  return `<div class="carcard ok"><div class="grow"><div class="ct">🚗 Car is ready</div><div class="cm">${s.readyAt ? 'Prepped ' + new Date(s.readyAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Marks itself due after each finished cleaning.'}</div></div></div>`;
+  if (s.due) return `<div class="carcard due"><div class="grow"><div class="ct">Car restock & prep is due</div><div class="cm">After ${esc(homeName(cust(s.last.customer_id)))} (${fmtDay(iso(new Date(s.last.finished_at)))})${s.count > 1 ? ` and ${s.count - 1} more cleaning${s.count > 2 ? 's' : ''}` : ''}. Restock supplies, bag dirty microfiber, empty trash, charge the car.</div></div><button class="btn carbtn" data-carready="1">Car is ready ✓</button></div>`;
+  return `<div class="carcard ok"><div class="grow"><div class="ct">Car is ready</div><div class="cm">${s.readyAt ? 'Prepped ' + new Date(s.readyAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Marks itself due after each finished cleaning.'}</div></div></div>`;
 }
 
 V.today = () => {

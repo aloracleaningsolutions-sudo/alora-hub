@@ -24,7 +24,7 @@ button{font:inherit;cursor:pointer}a{color:var(--blue)}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 nav{background:var(--rail);color:var(--ink);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
 .brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px;font:600 24px/1 "Oswald",sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--ink)}.brand em{font-style:normal;color:var(--blue)}
-.brand svg{width:34px;height:34px;flex:none}
+.brand img{height:34px;width:auto;flex:none}.brand em{margin-top:6px}
 nav button{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;padding:10px 12px;border-radius:12px;text-align:left;min-height:44px;font-weight:500}
 nav button:hover{background:var(--blueS)}nav button[aria-current=page]{background:var(--blue);color:#fff;font-weight:600}
 nav button svg{width:18px;height:18px;flex:none}
@@ -98,13 +98,13 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;co
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <div class="app">
-<nav id="nav"><div class="brand"><svg viewBox="0 0 100 100" fill="none" stroke="#2f7bec" stroke-width="13" stroke-linecap="round"><path d="M14 88L50 14"/><path d="M84 10L54 64"/><circle cx="66" cy="77" r="14"/></svg>Alora&nbsp;<em>Hub</em></div></nav>
+<nav id="nav"><div class="brand"><img src="logo.png" alt="Alora"><em>Hub</em></div></nav>
 <main id="view"></main>
 </div>
 <div class="toast" id="toast"></div>
-<div id="login" hidden><form id="lf"><svg viewBox="0 0 100 100" fill="none" stroke="#2f7bec" stroke-width="13" stroke-linecap="round" width="48" height="48"><path d="M14 88L50 14"/><path d="M84 10L54 64"/><circle cx="66" cy="77" r="14"/></svg><h1>Alora <span style="color:var(--blue)">Hub</span></h1><p class="sub">Sign in with your Alora admin email.</p>
+<div id="login" hidden><form id="lf"><img src="logo.png" alt="Alora" style="height:40px;width:auto"><h1>Alora <span style="color:var(--blue)">Hub</span></h1><p class="sub">Sign in with your Alora admin email.</p>
 <input id="le" type="email" autocomplete="username" placeholder="Email" required><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn" id="lb">Sign in</button><p id="lerr" class="lerr"></p></form></div>
-<div id="mfa" hidden><form id="mf"><svg viewBox="0 0 100 100" fill="none" stroke="#2f7bec" stroke-width="13" stroke-linecap="round" width="48" height="48"><path d="M14 88L50 14"/><path d="M84 10L54 64"/><circle cx="66" cy="77" r="14"/></svg><h1 id="mt">Enter your code</h1><p class="sub" id="ms">Open your authenticator app and type the 6-digit code for Alora Hub.</p>
+<div id="mfa" hidden><form id="mf"><img src="logo.png" alt="Alora" style="height:40px;width:auto"><h1 id="mt">Enter your code</h1><p class="sub" id="ms">Open your authenticator app and type the 6-digit code for Alora Hub.</p>
 <div id="mq" hidden><img id="mqr" alt="QR code to scan with your authenticator app" width="180" height="180" style="background:#fff;border-radius:12px;padding:8px;display:block;margin:4px auto"><p class="sub" style="font-size:13px;text-align:center">Can't scan? Enter this key in the app:<br><code id="mkey" style="font-size:13px;word-break:break-all"></code></p></div>
 <input id="mc" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" required><button class="btn" id="mb">Verify</button><button type="button" id="mo" style="background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer">Sign out</button><p id="merr" class="lerr"></p></form></div>
 <div id="boot" class="bootmsg">Loading Alora Hub…</div>
