@@ -25,11 +25,14 @@ let equip = LS('alora-equip', [['Vacuum 1', 'Filter washed monthly', 'OK'], ['Va
 let ladder = LS('alora-ladder', [['Now', 'You drive the crew in the Alora car until 15 visits a month. You don\'t clean.'], ['15/mo', 'Hire a cleaning lead who drives the Alora car to every visit.'], ['25–30/mo', 'Lead goes only on first visits. Backup cleaners in their own car do repeats.']]);
 let reorder = new Set(LS('alora-re', [])), supplyDay = LS('alora-sday', iso(addDays(new Date(), 3)));
 let avail = LS('alora-avail', {});
+let kit = LS('alora-kit', {"caddy": ["Dawn solution spray", "Mold and mildew spray", "Heavy duty degreaser spray", "Bleach spray", "Pink Stuff diluted spray", "ZEP disinfectant spray", "Glass cleaner", "Easy-Off", "Stainless steel spray", "5 blue microfiber cloths (shine, streak free)", "15 black microfiber cloths (bathroom only)", "5 yellow microfiber cloths (kitchen)", "15 white microfiber cloths (general cleaning)", "Small bag for dirty cloths", "3 non-scratch scrub sponges", "4 pairs of gloves", "3 pairs of shoe covers", "1 grout brush", "1 squeegee", "1 duster", "1 scrub brush", "Clorox wand with 3 refills", "10 small bags", "2 large bags", "Scent for the house"], "trunk": ["Vacuum", "Vacuum filters (4)", "Vacuum bags (30)", "Vacuum cloth bags (3)", "Mop with microfiber pads (10)", "5 buckets", "Extendable pole with duster head", "30 black microfiber cloths", "30 blue microfiber cloths", "30 yellow microfiber cloths", "50 white microfiber cloths", "2 bags for dirty rags", "100 sponges", "200 gloves", "Dawn concentrated refill", "Mold and mildew refill", "Heavy duty degreaser refill", "Bleach refill", "2 Pink Stuff refills", "ZEP disinfectant refill", "2 glass cleaners", "2 Easy-Off", "100 shoe covers", "4 grout brushes", "3 scrub brushes", "2 dusters", "Box of small bags", "Box of large bags", "1 paper towel roll", "Clean uniforms (2 S, 2 M, 1 L)", "Air filter"], "inside": ["Sanitizing wipes", "Water and snacks", "Scents kit", "Alora treats or thank-you cards"]});
+let kitCk = LS('alora-kitck', {}), kitTab = 'caddy', editKit = false;
+const KITS = [['caddy', 'Caddy Main'], ['trunk', 'Trunk'], ['inside', 'Inside car']];
 let hireCk = LS('alora-hire', {});
 let pipe = LS('alora-pipe', {});
 let costs = LS('alora-costs', { rate: 25, hours: 3, cleaners: 2, supplies: 12, fixed: 700, revGoal: 4350 });
 let prices = LS('alora-prices', { 'Deep Reset': [210, 30, 50, 20], 'Monthly': [180, 22, 36, 15], 'Biweekly': [160, 20, 30, 12], 'Weekly': [145, 18, 29, 12] });
-const saveAll = () => { SV('alora-inv', inv); SV('alora-equip', equip); SV('alora-ladder', ladder); SV('alora-re', [...reorder]); SV('alora-sday', supplyDay); SV('alora-avail', avail); SV('alora-hire', hireCk); SV('alora-pipe', pipe); SV('alora-costs', costs); SV('alora-prices', prices); };
+const saveAll = () => { SV('alora-inv', inv); SV('alora-equip', equip); SV('alora-ladder', ladder); SV('alora-re', [...reorder]); SV('alora-sday', supplyDay); SV('alora-avail', avail); SV('alora-kit', kit); SV('alora-kitck', kitCk); SV('alora-hire', hireCk); SV('alora-pipe', pipe); SV('alora-costs', costs); SV('alora-prices', prices); };
 
 // ---------- daily checklist (Alora Ops database) ----------
 const OPS0 = { dailyEngines: [{ id: 'outreach', title: 'Outreach', color: '#3B9EE8', tasks: [{ id: 'o1', text: 'Send 15 DMs to influencers for collab', tag: '×15' }, { id: 'o2', text: 'Send 5 collab pitches to real estate agents', tag: '×5' }, { id: 'o3', text: 'Follow up — past customers, emails, DMs' }, { id: 'o4', text: 'Promote on Nextdoor — 20 min' }] }, { id: 'conversion', title: 'Conversion', color: '#F2A840', tasks: [{ id: 'c1', text: 'Call leads — customers, agents, PMs' }, { id: 'c2', text: 'Answer Google reviews' }, { id: 'c3', text: 'Send appreciation to returning customers' }] }, { id: 'ops', title: 'Ops', color: '#5DBF9A', tasks: [{ id: 'p1', text: 'Assign cleaners for upcoming bookings' }, { id: 'p2', text: 'Check car supplies and inventory' }, { id: 'p3', text: 'Check quality + ask new customers for Google review' }] }, { id: 'content', title: 'Content', color: '#9B8FE0', tasks: [{ id: 'cn1', text: 'Upload job site story or get photo from cleaner' }, { id: 'cn2', text: 'Engage on social — 30 likes, 10 comments' }] }], weeklyTasks: [], monthlyTasks: [], completions: {} };
@@ -338,16 +341,20 @@ const MF = [['name', 'Name'], ['phone', 'Phone', 'tel'], ['color', 'Color', 'col
 // ----- Supplies -----
 let editEquip = false;
 V.supplies = () => {
-  const low = inv.filter(i => i[1] < i[2]);
   const runDays = [...Array(14)].map((_, i) => iso(addDays(new Date(), i)));
   if (!runDays.includes(supplyDay)) runDays.unshift(supplyDay);
-  return `${top('Supplies', 'What we have, what is low, and when we buy it')}
+  const all = KITS.flatMap(([k]) => (kit[k] || []).map(n => k + '|' + n)), done = all.filter(x => kitCk[x]).length;
+  const list = kit[kitTab] || [], tDone = list.filter(n => kitCk[kitTab + '|' + n]).length;
+  return `${top('Supplies', 'Check the kit, reorder what is missing, and plan the supply run')}
   ${carCard()}
-  <div class="grid g4" style="margin-bottom:16px">${kpi('Items tracked', '' + inv.length)}${kpi('Below par', '' + low.length, low.length ? 'Tap Reorder to add to the supply run' : 'All stocked', low.length ? 'warn' : '')}${kpi('On next supply run', '' + reorder.size, fmtDay(supplyDay))}${kpi('Supplies per visit', money(costs.supplies), 'Set in Money')}</div>
-  <div class="card scroll" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">Inventory</h2><label style="display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px">Supply run on<select id="sday" style="${inp};width:auto">${runDays.map(d => `<option value="${d}" ${d === supplyDay ? 'selected' : ''}>${fmtDay(d)}</option>`).join('')}</select></label></div>
-  <table class="stack"><thead><tr><th>Item</th><th>On hand</th><th>Keep at</th><th>Unit cost</th><th>Reorder</th><th></th></tr></thead><tbody>
-  ${inv.map((i, n) => { const on = reorder.has(i[0]); return `<tr><td><b>${esc(i[0])}</b>${i[1] < i[2] ? ' <span class="pill a">Low</span>' : ''}</td><td><span class="step"><button data-st="${n}:-1" aria-label="Less">−</button><b>${i[1]}</b><button data-st="${n}:1" aria-label="More">+</button></span></td><td><span class="step"><button data-par="${n}:-1" aria-label="Lower">−</button><b>${i[2]}</b><button data-par="${n}:1" aria-label="Raise">+</button></span></td><td>$${i[3]}</td><td><button class="btn ${on ? '' : 'soft'}" style="${sbtn}" data-re="${esc(i[0])}">${on ? '✓ ' + fmtDay(supplyDay) : 'Reorder'}</button></td><td><button class="x" data-delinv="${n}" aria-label="Remove item">×</button></td></tr>`; }).join('')}</tbody></table>
-  <form id="addinv" class="addrow"><input name="n" placeholder="New item" required style="${inp}"><input name="h" type="number" min="0" placeholder="On hand" style="${inp}"><input name="p" type="number" min="0" placeholder="Keep at" style="${inp}"><input name="c" type="number" min="0" step="any" placeholder="Unit $" style="${inp}"><button class="btn">Add item</button></form></div>
+  <div class="grid g4" style="margin-bottom:16px">${kpi('Kit checked', done + ' / ' + all.length, done === all.length ? 'Everything in place ✓' : 'Mark items as you check them')}${kpi('Missing', '' + (all.length - done), all.length - done ? 'Not checked yet' : 'None', all.length - done ? 'warn' : '')}${kpi('On next supply run', '' + reorder.size, fmtDay(supplyDay))}${kpi('Supplies per visit', money(costs.supplies), 'Set in Money')}</div>
+  <div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Kit checklist</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn soft" style="${sbtn}" data-kitreset="1">Uncheck ${esc((KITS.find(k => k[0] === kitTab) || [, ''])[1])}</button><button class="btn soft" style="${sbtn}" data-act="kitedit">${editKit ? 'Save' : 'Edit list'}</button></div></div>
+  <div class="seg" style="margin-bottom:12px">${KITS.map(([k, l]) => { const n = (kit[k] || []).length, c = (kit[k] || []).filter(x => kitCk[k + '|' + x]).length; return `<button data-kt="${k}" class="${k === kitTab ? 'on' : ''}">${l} <span>${c}/${n}</span></button>`; }).join('')}</div>
+  <div class="kitlist">${list.map((n, i) => { const key = kitTab + '|' + n, on = reorder.has(n); return editKit
+    ? `<div class="addrow" style="margin:4px 0"><input style="${inp}" data-kn="${i}" value="${esc(n)}"><button class="x" data-kdel="${i}" aria-label="Remove item">×</button></div>`
+    : `<div class="kitrow ${kitCk[key] ? 'ok' : ''}"><label><input type="checkbox" data-kck="${esc(key)}" ${kitCk[key] ? 'checked' : ''}><span>${esc(n)}</span></label><button class="btn ${on ? '' : 'soft'}" style="${sbtn}" data-re="${esc(n)}">${on ? '✓ ' + fmtDay(supplyDay) : 'Reorder'}</button></div>`; }).join('') || empty('No items yet.')}</div>
+  ${editKit ? `<form id="addkit" class="addrow" style="margin-top:8px"><input name="n" placeholder="New item" required style="${inp}"><button class="btn">Add item</button></form>` : `<div class="m" style="color:var(--mute);font-size:13px;margin-top:10px">${tDone}/${list.length} checked here. Tap Reorder on anything you need to buy and it goes on the supply run.</div>`}
+  <div style="display:flex;justify-content:flex-end;margin-top:12px"><label style="display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px">Supply run on<select id="sday" style="${inp};width:auto">${runDays.map(d => `<option value="${d}" ${d === supplyDay ? 'selected' : ''}>${fmtDay(d)}</option>`).join('')}</select></label></div></div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Equipment</h2><button class="btn soft" style="${sbtn}" data-act="equip">${editEquip ? 'Save' : 'Edit'}</button></div>
   ${equip.map((e, i) => editEquip ? `<div class="addrow" style="margin:6px 0"><input style="${inp}" data-eq="${i}:0" value="${esc(e[0])}"><input style="${inp}" data-eq="${i}:1" value="${esc(e[1])}"><select style="${inp}" data-eq="${i}:2">${['OK', 'Due'].map(o => `<option ${o === e[2] ? 'selected' : ''}>${o}</option>`).join('')}</select><button class="x" data-deleq="${i}" aria-label="Remove">×</button></div>` : row(esc(e[0]), esc(e[1]), P(e[2], e[2] === 'OK' ? 'g' : 'a'))).join('')}
   ${editEquip ? '<button class="slot" style="width:100%;margin-top:6px" data-act="addeq">+ Add equipment</button>' : ''}</div>`;
@@ -485,6 +492,10 @@ document.addEventListener('click', async e => {
   if (d.avail) { const [id, i] = d.avail.split(':'); const a = avail[id] || [1, 1, 1, 1, 1, 1, 0]; a[+i] = a[+i] ? 0 : 1; avail[id] = a; saveAll(); show(); return; }
   if (d.pipe) { const [k, v] = d.pipe.split(':'); const m = monthKey(TODAY()); const pm = pipe[m] || { leads: 0, quoted: 0, booked: 0, members: 0, goal: 3 }; pm[k] = Math.max(0, (pm[k] || 0) + (+v)); pipe[m] = pm; saveAll(); show(); return; }
   if (d.copyquote) { const r = quote(); const txt = `Hi! For your ${r.b}-bedroom, ${r.f}${r.h ? '.5' : ''}-bath home, the Alora ${r.plan} deep clean is $${r.price} per visit. It's always a full deep clean, and you'll get your own home app to track every visit. Want me to save you a spot?`; try { await navigator.clipboard.writeText(txt); toast('Quote copied'); } catch { toast('Could not copy', true); } return; }
+  if (d.kt) { kitTab = d.kt; editKit = false; show(); return; }
+  if (d.kitreset) { (kit[kitTab] || []).forEach(n => delete kitCk[kitTab + '|' + n]); saveAll(); show(); toast('Unchecked'); return; }
+  if (d.act === 'kitedit') { editKit = !editKit; if (!editKit) { kit[kitTab] = (kit[kitTab] || []).map(s => s.trim()).filter(Boolean); saveAll(); toast('List saved'); } show(); return; }
+  if (d.kdel) { kit[kitTab].splice(+d.kdel, 1); saveAll(); show(); return; }
   if (d.re) { reorder.has(d.re) ? reorder.delete(d.re) : reorder.add(d.re); saveAll(); show(); toast(reorder.has(d.re) ? d.re + ' added to the supply run' : d.re + ' removed'); return; }
   if (d.st || d.par) { const [n, v] = (d.st || d.par).split(':').map(Number); const k = d.st ? 1 : 2; inv[n][k] = Math.max(0, inv[n][k] + v); saveAll(); show(); return; }
   if (d.delinv) { const n = +d.delinv; reorder.delete(inv[n][0]); inv.splice(n, 1); saveAll(); show(); return; }
@@ -513,6 +524,7 @@ document.addEventListener('submit', async e => {
     if (f.id === 'msgform') { const body = $('#msgbody').value.trim(); if (!body) return; if (await act(() => q(db.from('messages').insert({ customer_id: HX.c.id, sender: 'alora', body })), 'Sent')) { await loadAll(); openHome(HX.c.id, 'messages'); show(); } }
     if (f.id === 'setform') { const o = readFields(f, [['company_name'], ['support_phone'], ['google_review_url'], ['referral_offer'], ['referral_url']]); o.default_checklist = $('#defck').value.split('\n').map(s => s.trim()).filter(Boolean); o.updated_at = new Date().toISOString(); if (await act(() => q(db.from('app_settings').update(o).eq('id', 1)), 'Settings saved')) reload(); }
     if (f.id === 'costform') { const o = readFields(f, [['rate', '', 'number'], ['hours', '', 'number'], ['cleaners', '', 'number'], ['supplies', '', 'number'], ['fixed', '', 'number'], ['revGoal', '', 'number']]); for (const k in o) if (o[k] != null) costs[k] = o[k]; saveAll(); show(); toast('Saved'); }
+    if (f.id === 'addkit') { const n = String(new FormData(f).get('n') || '').trim(); if (n) { (kit[kitTab] = kit[kitTab] || []).push(n); saveAll(); show(); toast('Item added'); } }
     if (f.id === 'addinv') { const fd = new FormData(f); inv.push([fd.get('n'), +fd.get('h') || 0, +fd.get('p') || 1, +fd.get('c') || 0]); saveAll(); show(); toast('Item added'); }
   } finally { if (btn && btn.isConnected) btn.disabled = false; }
 });
@@ -521,6 +533,7 @@ const debounced = {};
 const saveLater = (key, fn) => { clearTimeout(debounced[key]); debounced[key] = setTimeout(fn, 700); };
 document.addEventListener('change', async e => {
   const t = e.target, d = t.dataset; if (!(view.contains(t) || drawerEl.contains(t))) return;
+  if (d.kck !== undefined && t.dataset.kck) { const k = t.dataset.kck; if (t.checked) kitCk[k] = 1; else delete kitCk[k]; saveAll(); show(); return; }
   if (t.id === 'sday') { supplyDay = t.value; saveAll(); show(); toast('Supply run moved to ' + fmtDay(supplyDay)); return; }
   if (d.eq) { const [i, k] = d.eq.split(':').map(Number); equip[i][k] = t.value; return; }
   if (d.hire) { hireCk[d.hire] = t.checked; saveAll(); return; }
@@ -532,6 +545,7 @@ document.addEventListener('change', async e => {
     if (ok) toast(ok + ' photo' + (ok > 1 ? 's' : '') + ' added'); await loadAll(); openVisit(v.id); show(); return; }
 });
 document.addEventListener('input', e => {
+  if (e.target.dataset.kn !== undefined) { kit[kitTab][+e.target.dataset.kn] = e.target.value; return; }
   const t = e.target, d = t.dataset; if (!(view.contains(t) || drawerEl.contains(t))) return;
   if (t.id === 'q') { $('#homeGrid').innerHTML = homeTiles(t.value.toLowerCase()); return; }
   if (/^q[pbfh]$/.test(t.id)) { quote(); return; }
