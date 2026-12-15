@@ -25,6 +25,7 @@ let equip = LS('alora-equip', [['Vacuum 1', 'Filter washed monthly', 'OK'], ['Va
 let ladder = LS('alora-ladder', [['Now', 'You drive the crew in the Alora car until 15 visits a month. You don\'t clean.'], ['15/mo', 'Hire a cleaning lead who drives the Alora car to every visit.'], ['25–30/mo', 'Lead goes only on first visits. Backup cleaners in their own car do repeats.']]);
 let reorder = new Set(LS('alora-re', [])), supplyDay = LS('alora-sday', iso(addDays(new Date(), 3)));
 let avail = LS('alora-avail', {});
+let growth = LS('alora-growth', { weeks: {}, goals: { ads: 150, reviews: 3, bookings: 2, collabs: 2, posts: 3, stories: 7 } }), gWeek = null, editGoals = false;
 let kit = LS('alora-kit', {"caddy": ["Dawn solution spray", "Mold and mildew spray", "Heavy duty degreaser spray", "Bleach spray", "Pink Stuff diluted spray", "ZEP disinfectant spray", "Glass cleaner", "Easy-Off", "Stainless steel spray", "5 blue microfiber cloths (shine, streak free)", "15 black microfiber cloths (bathroom only)", "5 yellow microfiber cloths (kitchen)", "15 white microfiber cloths (general cleaning)", "Small bag for dirty cloths", "3 non-scratch scrub sponges", "4 pairs of gloves", "3 pairs of shoe covers", "1 grout brush", "1 squeegee", "1 duster", "1 scrub brush", "Clorox wand with 3 refills", "10 small bags", "2 large bags", "Scent for the house"], "trunk": ["Vacuum", "Vacuum filters (4)", "Vacuum bags (30)", "Vacuum cloth bags (3)", "Mop with microfiber pads (10)", "5 buckets", "Extendable pole with duster head", "30 black microfiber cloths", "30 blue microfiber cloths", "30 yellow microfiber cloths", "50 white microfiber cloths", "2 bags for dirty rags", "100 sponges", "200 gloves", "Dawn concentrated refill", "Mold and mildew refill", "Heavy duty degreaser refill", "Bleach refill", "2 Pink Stuff refills", "ZEP disinfectant refill", "2 glass cleaners", "2 Easy-Off", "100 shoe covers", "4 grout brushes", "3 scrub brushes", "2 dusters", "Box of small bags", "Box of large bags", "1 paper towel roll", "Clean uniforms (2 S, 2 M, 1 L)", "Air filter"], "inside": ["Sanitizing wipes", "Water and snacks", "Scents kit", "Alora treats or thank-you cards"]});
 let kitCk = LS('alora-kitck', {}), kitTab = 'caddy', editKit = false;
 const KITS = [['caddy', 'Caddy Main'], ['trunk', 'Trunk'], ['inside', 'Inside car']];
@@ -32,7 +33,7 @@ let hireCk = LS('alora-hire', {});
 let pipe = LS('alora-pipe', {});
 let costs = LS('alora-costs', { rate: 25, hours: 3, cleaners: 2, supplies: 12, fixed: 700, revGoal: 4350 });
 let prices = LS('alora-prices', { 'Deep Reset': [210, 30, 50, 20], 'Monthly': [180, 22, 36, 15], 'Biweekly': [160, 20, 30, 12], 'Weekly': [145, 18, 29, 12] });
-const saveAll = () => { SV('alora-inv', inv); SV('alora-equip', equip); SV('alora-ladder', ladder); SV('alora-re', [...reorder]); SV('alora-sday', supplyDay); SV('alora-avail', avail); SV('alora-kit', kit); SV('alora-kitck', kitCk); SV('alora-hire', hireCk); SV('alora-pipe', pipe); SV('alora-costs', costs); SV('alora-prices', prices); };
+const saveAll = () => { SV('alora-inv', inv); SV('alora-equip', equip); SV('alora-ladder', ladder); SV('alora-re', [...reorder]); SV('alora-sday', supplyDay); SV('alora-avail', avail); SV('alora-growth', growth); SV('alora-kit', kit); SV('alora-kitck', kitCk); SV('alora-hire', hireCk); SV('alora-pipe', pipe); SV('alora-costs', costs); SV('alora-prices', prices); };
 
 // ---------- daily checklist (Alora Ops database) ----------
 const OPS0 = { dailyEngines: [{ id: 'outreach', title: 'Outreach', color: '#3B9EE8', tasks: [{ id: 'o1', text: 'Send 15 DMs to influencers for collab', tag: '×15' }, { id: 'o2', text: 'Send 5 collab pitches to real estate agents', tag: '×5' }, { id: 'o3', text: 'Follow up — past customers, emails, DMs' }, { id: 'o4', text: 'Promote on Nextdoor — 20 min' }] }, { id: 'conversion', title: 'Conversion', color: '#F2A840', tasks: [{ id: 'c1', text: 'Call leads — customers, agents, PMs' }, { id: 'c2', text: 'Answer Google reviews' }, { id: 'c3', text: 'Send appreciation to returning customers' }] }, { id: 'ops', title: 'Ops', color: '#5DBF9A', tasks: [{ id: 'p1', text: 'Assign cleaners for upcoming bookings' }, { id: 'p2', text: 'Check car supplies and inventory' }, { id: 'p3', text: 'Check quality + ask new customers for Google review' }] }, { id: 'content', title: 'Content', color: '#9B8FE0', tasks: [{ id: 'cn1', text: 'Upload job site story or get photo from cleaner' }, { id: 'cn2', text: 'Engage on social — 30 likes, 10 comments' }] }], weeklyTasks: [], monthlyTasks: [], completions: {} };
@@ -360,18 +361,33 @@ V.supplies = () => {
 };
 
 // ----- Bookings -----
+const wkStart = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return iso(x); };
+const GK = [['ads', 'Google Ads', '$'], ['reviews', 'Google reviews'], ['bookings', 'New bookings'], ['collabs', 'Influencer collabs'], ['posts', 'Posts'], ['stories', 'Stories (days)']];
+const gVal = (w, k) => { const o = growth.weeks[w] || {}; return k === 'stories' ? Object.keys(o.stories || {}).length : +(o[k] || 0); };
 V.bookings = () => {
-  const m = monthKey(TODAY()); const pm = pipe[m] || { leads: 0, quoted: 0, booked: 0, members: 0, goal: 3 };
-  const newM = D.customers.filter(c => monthKey(c.created_at) === m).length;
-  const st = [['leads', 'New leads'], ['quoted', 'Quoted'], ['booked', 'First visit booked'], ['members', 'Became member']]; const mx = Math.max(1, ...st.map(s => pm[s[0]] || 0));
-  return `${top('Bookings', new Date().toLocaleDateString('en-US', { month: 'long' }) + ' · quote it, book it, turn it into a member')}
+  const ws = gWeek || wkStart(new Date()), we = iso(addDays(pdate(ws), 6)), days = [...Array(7)].map((_, i) => iso(addDays(pdate(ws), i)));
+  const G = growth.goals, wk = growth.weeks[ws] || {};
+  const newHomes = D.customers.filter(c => c.created_at && iso(new Date(c.created_at)) >= ws && iso(new Date(c.created_at)) <= we).length;
+  const mk = monthKey(ws), mWeeks = Object.keys(growth.weeks).filter(w => monthKey(w) === mk || monthKey(iso(addDays(pdate(w), 6))) === mk);
+  const mSum = k => Object.keys(growth.weeks).filter(w => monthKey(w) === mk).reduce((t, w) => t + gVal(w, k), 0);
+  const cpb = mSum('bookings') ? money(mSum('ads') / mSum('bookings')) : '—';
+  const card = (k, l, cur) => { const v = gVal(ws, k), g = +G[k] || 0, pct = g ? Math.min(100, v / g * 100) : 0, met = g && v >= g;
+    const ctl = k === 'ads' ? `<input type="number" min="0" step="1" data-gads="1" value="${wk.ads || ''}" placeholder="0" style="${inp};max-width:120px;font-weight:700;font-size:18px">`
+      : k === 'stories' ? `<div class="sdays">${days.map(d => `<button class="${(wk.stories || {})[d] ? 'on' : ''} ${d === TODAY() ? 'td' : ''}" data-gst="${d}" title="${fmtDay(d)}">${pdate(d).toLocaleDateString('en-US', { weekday: 'narrow' })}</button>`).join('')}</div>`
+      : `<span class="step"><button data-g="${k}:-1" aria-label="Less">−</button><b>${v}</b><button data-g="${k}:1" aria-label="More">+</button></span>`;
+    return `<div class="card gk ${met ? 'met' : ''}"><div class="gh"><span>${l}</span><em>${cur ? '$' : ''}${v}${g ? ' / ' + (cur ? '$' : '') + g : ''}${met ? ' ✓' : ''}</em></div>${ctl}<div class="bar" style="margin-top:10px"><i style="width:${pct}%;background:${met ? 'var(--sage)' : 'var(--blue)'}"></i></div>${k === 'bookings' ? `<small>${newHomes} new home${newHomes === 1 ? '' : 's'} added in the hub this week</small>` : k === 'ads' ? `<small>Weekly budget $${g}</small>` : ''}</div>`; };
+  const hit = GK.filter(([k]) => G[k] && gVal(ws, k) >= G[k]).length;
+  return `${top('Bookings', 'The numbers that fill the calendar, week by week')}
+  <div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Week of ${pdate(ws).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${hit}/${GK.length} goals hit</h2><div style="display:flex;gap:6px"><button class="btn soft" style="${sbtn}" data-gw="-7" aria-label="Previous week">‹</button><button class="btn soft" style="${sbtn}" data-gw="0">This week</button><button class="btn soft" style="${sbtn}" data-gw="7" aria-label="Next week">›</button><button class="btn soft" style="${sbtn}" data-act="goals">${editGoals ? 'Save goals' : 'Edit goals'}</button></div></div>
+  ${editGoals ? `<div class="ff" style="margin-top:12px">${GK.map(([k, l, c]) => `<label class="fl">${l} goal per week${c ? ' ($)' : ''}<input type="number" min="0" data-goal="${k}" value="${G[k] ?? ''}" style="${inp}"></label>`).join('')}</div>` : ''}</div>
+  <div class="grid g3" style="margin-bottom:16px">${GK.map(([k, l, c]) => card(k, l, c)).join('')}</div>
+  <div class="grid g4" style="margin-bottom:16px">${kpi(pdate(ws).toLocaleDateString('en-US', { month: 'long' }) + ' ad spend', money(mSum('ads')))}${kpi('New bookings this month', '' + mSum('bookings'), 'Cost per booking ' + cpb)}${kpi('Reviews this month', '' + mSum('reviews'))}${kpi('Collabs this month', '' + mSum('collabs'), mSum('posts') + ' posts · ' + mSum('stories') + ' story days')}</div>
   <div class="grid g2"><div class="card"><h2>Quote calculator</h2>
   <div class="form"><label>Plan<select id="qp">${Object.keys(prices).map(p => `<option ${p === 'Monthly' ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
   <label>Bedrooms<input id="qb" type="number" min="1" max="8" value="4"></label><label>Full baths<input id="qf" type="number" min="1" max="8" value="3"></label><label>Half baths<input id="qh" type="number" min="0" max="4" value="1"></label></div>
   <div class="quote"><div><span>Price</span><b id="qprice">$</b></div><div><span>Est. time (${costs.cleaners} cleaners)</span><b id="qhrs"></b></div><div><span>Est. profit</span><b id="qprof"></b></div></div>
   <button class="btn" style="margin-top:12px" data-copyquote="1">Copy quote text</button></div>
-  <div class="card"><h2>Pipeline · ${new Date().toLocaleDateString('en-US', { month: 'long' })}</h2>${st.map(([k, l]) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;font-weight:600"><span>${l}</span><span class="step"><button data-pipe="${k}:-1" aria-label="Less">−</button><b>${pm[k] || 0}</b><button data-pipe="${k}:1" aria-label="More">+</button></span></div><div class="bar" style="margin-top:4px"><i style="width:${(pm[k] || 0) / mx * 100}%;background:var(--blue)"></i></div></div>`).join('')}
-  <div class="m" style="color:var(--mute);font-size:13.5px">Goal: ${pm.goal || 3} new members this month · ${newM} new home${newM === 1 ? '' : 's'} added in the app this month</div></div></div>`;
+  <div class="card"><h2>Last 6 weeks</h2><div class="scroll"><table><thead><tr><th>Week</th><th>Ads</th><th>Reviews</th><th>Bookings</th><th>Collabs</th><th>Posts</th><th>Stories</th></tr></thead><tbody>${[...Array(6)].map((_, i) => iso(addDays(pdate(wkStart(new Date())), -7 * i))).map(w => `<tr><td><b>${pdate(w).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b></td>${GK.map(([k, , c]) => { const v = gVal(w, k), g = +G[k] || 0; return `<td style="${g && v >= g ? 'color:#1d8a52;font-weight:700' : ''}">${c ? '$' : ''}${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 };
 
 // ----- Money -----
@@ -489,6 +505,10 @@ document.addEventListener('click', async e => {
   if (d.dayadd) { drawer(fmtDay(d.dayadd) + ' · ' + pdate(d.dayadd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), `<div style="display:grid;gap:10px"><button class="btn" data-newvisit="${d.dayadd}">+ Add visit</button><button class="btn soft" data-newtodo="${d.dayadd}">+ Add to-do</button></div>`); return; }
   if (d.hf) { homeFilter = d.hf; show(); return; }
   if (d.avail) { const [id, i] = d.avail.split(':'); const a = avail[id] || [1, 1, 1, 1, 1, 1, 0]; a[+i] = a[+i] ? 0 : 1; avail[id] = a; saveAll(); show(); return; }
+  if (d.gw) { gWeek = d.gw === '0' ? null : iso(addDays(pdate(gWeek || wkStart(new Date())), +d.gw)); show(); return; }
+  if (d.g) { const [k, v] = d.g.split(':'); const w = gWeek || wkStart(new Date()); const o = growth.weeks[w] = growth.weeks[w] || {}; o[k] = Math.max(0, (+o[k] || 0) + +v); saveAll(); show(); return; }
+  if (d.gst) { const w = gWeek || wkStart(new Date()); const o = growth.weeks[w] = growth.weeks[w] || {}; o.stories = o.stories || {}; o.stories[d.gst] ? delete o.stories[d.gst] : o.stories[d.gst] = 1; saveAll(); show(); return; }
+  if (d.act === 'goals') { editGoals = !editGoals; if (!editGoals) { saveAll(); toast('Goals saved'); } show(); return; }
   if (d.pipe) { const [k, v] = d.pipe.split(':'); const m = monthKey(TODAY()); const pm = pipe[m] || { leads: 0, quoted: 0, booked: 0, members: 0, goal: 3 }; pm[k] = Math.max(0, (pm[k] || 0) + (+v)); pipe[m] = pm; saveAll(); show(); return; }
   if (d.copyquote) { const r = quote(); const txt = `Hi! For your ${r.b}-bedroom, ${r.f}${r.h ? '.5' : ''}-bath home, the Alora ${r.plan} deep clean is $${r.price} per visit. It's always a full deep clean, and you'll get your own home app to track every visit. Want me to save you a spot?`; try { await navigator.clipboard.writeText(txt); toast('Quote copied'); } catch { toast('Could not copy', true); } return; }
   if (d.kt) { kitTab = d.kt; editKit = false; show(); return; }
@@ -533,6 +553,8 @@ const saveLater = (key, fn) => { clearTimeout(debounced[key]); debounced[key] = 
 document.addEventListener('change', async e => {
   const t = e.target, d = t.dataset; if (!(view.contains(t) || drawerEl.contains(t))) return;
   if (d.kck !== undefined && t.dataset.kck) { const k = t.dataset.kck; if (t.checked) kitCk[k] = 1; else delete kitCk[k]; saveAll(); show(); return; }
+  if (d.gads) { const w = gWeek || wkStart(new Date()); const o = growth.weeks[w] = growth.weeks[w] || {}; o.ads = Math.max(0, +t.value || 0); saveAll(); show(); return; }
+  if (d.goal) { growth.goals[d.goal] = Math.max(0, +t.value || 0); saveAll(); return; }
   if (t.id === 'sday') { supplyDay = t.value; saveAll(); show(); toast('Supply run moved to ' + fmtDay(supplyDay)); return; }
   if (d.eq) { const [i, k] = d.eq.split(':').map(Number); equip[i][k] = t.value; return; }
   if (d.hire) { hireCk[d.hire] = t.checked; saveAll(); return; }
