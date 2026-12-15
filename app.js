@@ -118,7 +118,7 @@ const ic = {
   apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   playbook: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'
 };
-const tabs = [['today', 'Today'], ['schedule', 'Schedule'], ['homes', 'Homes'], ['quality', 'Quality'], ['team', 'Team'], ['supplies', 'Supplies'], ['bookings', 'Bookings'], ['money', 'Money'], ['apps', 'Apps'], ['playbook', 'Playbook']];
+const tabs = [['today', 'Today'], ['schedule', 'Schedule'], ['homes', 'Homes'], ['quality', 'Quality'], ['team', 'Team'], ['supplies', 'Supplies'], ['bookings', 'KPIs'], ['money', 'Money'], ['apps', 'Apps'], ['playbook', 'Playbook']];
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
 const nav = $('#nav'), view = $('#view'), toastEl = $('#toast');
 nav.insertAdjacentHTML('beforeend', tabs.map(([k, n]) => `<button data-t="${k}">${svg(k)}${n}</button>`).join('') + '<div class="foot"><span id="sync">Saved</span> · <button id="signout" style="background:none;border:0;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">Sign out</button><br><button id="refresh" style="background:none;border:0;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">Refresh data</button></div>');
@@ -377,7 +377,7 @@ V.bookings = () => {
       : `<span class="step"><button data-g="${k}:-1" aria-label="Less">−</button><b>${v}</b><button data-g="${k}:1" aria-label="More">+</button></span>`;
     return `<div class="card gk ${met ? 'met' : ''}"><div class="gh"><span>${l}</span><em>${cur ? '$' : ''}${v}${g ? ' / ' + (cur ? '$' : '') + g : ''}${met ? ' ✓' : ''}</em></div>${ctl}<div class="bar" style="margin-top:10px"><i style="width:${pct}%;background:${met ? 'var(--sage)' : 'var(--blue)'}"></i></div>${k === 'bookings' ? `<small>${newHomes} new home${newHomes === 1 ? '' : 's'} added in the hub this week</small>` : k === 'ads' ? `<small>Weekly budget $${g}</small>` : ''}</div>`; };
   const hit = GK.filter(([k]) => G[k] && gVal(ws, k) >= G[k]).length;
-  return `${top('Bookings', 'The numbers that fill the calendar, week by week')}
+  return `${top('KPIs', 'The numbers that fill the calendar, week by week')}
   <div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Week of ${pdate(ws).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${hit}/${GK.length} goals hit</h2><div style="display:flex;gap:6px"><button class="btn soft" style="${sbtn}" data-gw="-7" aria-label="Previous week">‹</button><button class="btn soft" style="${sbtn}" data-gw="0">This week</button><button class="btn soft" style="${sbtn}" data-gw="7" aria-label="Next week">›</button><button class="btn soft" style="${sbtn}" data-act="goals">${editGoals ? 'Save goals' : 'Edit goals'}</button></div></div>
   ${editGoals ? `<div class="ff" style="margin-top:12px">${GK.map(([k, l, c]) => `<label class="fl">${l} goal per week${c ? ' ($)' : ''}<input type="number" min="0" data-goal="${k}" value="${G[k] ?? ''}" style="${inp}"></label>`).join('')}</div>` : ''}</div>
   <div class="grid g3" style="margin-bottom:16px">${GK.map(([k, l, c]) => card(k, l, c)).join('')}</div>
